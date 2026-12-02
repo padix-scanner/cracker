@@ -1,5 +1,8 @@
 package constants
 
-const AppVersion = "0.0.1"
+const AppVersion = "0.0.2"
 const AppName = "Padix"
-const AppUserAgent = AppName + "-CRK/" + AppVersion
+
+const AppCommandName = "padixcracker"
+
+var AppUserAgent = func() string { h, _ := randomHashHex(8); return "PCRK/" + h }()

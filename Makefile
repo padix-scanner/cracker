@@ -15,7 +15,8 @@ all: fmt test build
 build:
 	@mkdir -p $(BUILD_DIR)
 	@echo "Building $(APP_NAME)..."
-	$(GO) build -trimpath -ldflags="-s -w" -o $(BINARY) $(MODULE)
+	@$(GO) build -trimpath -ldflags="-s -w" -o $(BINARY) $(MODULE)
+	@echo "Build Done!"
 
 install:
 	$(GO) install $(MODULE)
