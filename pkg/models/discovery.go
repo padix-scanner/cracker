@@ -1,0 +1,41 @@
+package models
+
+import "net"
+
+type DiscoveryType string
+
+const (
+	DiscoveryProtocolType   DiscoveryType = "Protocol"
+	DiscoveryWebServiceType DiscoveryType = "WebService"
+)
+
+type DiscoveryName string
+
+const (
+	// SshDiscovery       DiscoveryName = "SSH"
+	WordpressDiscovery DiscoveryName = "WordPress"
+	// MysqlDiscovery     DiscoveryName = "MySql"
+	// FtpDiscovery       DiscoveryName = "FTP"
+	// RedisDiscovery     DiscoveryName = "Redis"
+	// RdpDiscovery       DiscoveryName = "RDP"
+)
+
+type DiscoveryItem struct {
+	// required
+	Type DiscoveryType `json:"discovery_type"`
+	Name DiscoveryName `json:"name"`
+	// optional
+	Version    string `json:"version"`
+	Port       int    `json:"port"`
+	Protocol   string `json:"protocol"`
+	Product    string `json:"product,omitempty"`
+	State      string `json:"state"`
+	StatusCode int    `json:"status_code,omitempty"`
+	Confidence string `json:"confidence"`
+	Comment    string `json:"comment"`
+}
+
+type TargetDiscoveryResult struct {
+	Result []DiscoveryItem
+	IP     net.IP
+}

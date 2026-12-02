@@ -25,7 +25,9 @@ func main() {
 		printUsage()
 
 	default:
-		start(os.Args[1:])
+		if !Start(os.Args[1:]) {
+			os.Exit(1)
+		}
 	}
 }
 

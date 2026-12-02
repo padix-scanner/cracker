@@ -7,12 +7,13 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"padix_cracker/internal/discovery"
 	"padix_cracker/internal/terminal"
 	"padix_cracker/pkg/models"
 	"strings"
 )
 
-func start(args []string) {
+func Start(args []string) bool {
 	fs := flag.NewFlagSet("", flag.ContinueOnError)
 
 	var config *RunnerConfig = &RunnerConfig{
@@ -32,7 +33,7 @@ func start(args []string) {
 	fs.BoolVar(&config.IgnoreInvlidTargets, "i1", false, "Alias for --ignore-invalid-targets")
 	if err := fs.Parse(args); err != nil {
 		terminal.ColoredError("failed to parse args: ", err)
-		os.Exit(1)
+		return false
 	}
 	// =>banner
 	printBanner()
@@ -43,10 +44,17 @@ func start(args []string) {
 		os.Exit(1)
 	}
 	terminal.ColoredInfo("Target hosts count: ", len(hosts))
-	// TODO:
-	for i := 0; i < len(hosts); i++ {
-		fmt.Println("host: ", hosts[i])
+	/*********************************/
+	// Service and technology discovery.
+	terminal.ColoredInfo("Service Discovery")
+	discoveryResult, err := discovery.Run(hosts, config.Threads, config.Timeout)
+	if err != nil {
+		terminal.ColoredError("Discovery failed:", err)
+		return false
 	}
+	discovery.PrintTargets(discoveryResult)
+
+	return true
 }
 
 func printBanner() {
@@ -69,8 +77,8 @@ func printBanner() {
 	terminal.ColoredPrintln(terminal.Dim, "-----------------------------------")
 }
 
-func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanHost, error) {
-	var hosts []models.ScanHost
+func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanTarget, error) {
+	var hosts []models.ScanTarget
 
 	if config.Target != "" {
 		config.Target = normalizeTarget(config.Target)
@@ -78,7 +86,7 @@ func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanHost, error) 
 		if err != nil && !config.IgnoreInvlidTargets {
 			return hosts, err
 		}
-		hosts = append(hosts, models.ScanHost{Host: config.Target})
+		hosts = append(hosts, models.ScanTarget{Host: config.Target})
 	}
 
 	if config.Range != "" {
@@ -92,7 +100,7 @@ func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanHost, error) 
 			if err != nil && !config.IgnoreInvlidTargets {
 				return hosts, err
 			}
-			hosts = append(hosts, models.ScanHost{Host: ip, IP: net.ParseIP(ip)})
+			hosts = append(hosts, models.ScanTarget{Host: ip, IP: net.ParseIP(ip)})
 
 		}
 	}
