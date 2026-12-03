@@ -50,21 +50,6 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 	return results, nil
 }
 
-func PrintTargets(result []models.TargetDiscoveryResult) {
-	terminal.ColoredInfo(fmt.Sprintf("Discovery Targets (%d) Results:\n\n", len(result)))
-	for i, item := range result {
-		terminal.ColoredPrintln(terminal.BrightGreen, fmt.Sprintf("---------- [%d] %s:", i+1, item.IP.String()))
-	}
-}
-
-func PrintTargetResults(result []models.DiscoveryItem) {
-
-	for _, item := range result {
-		terminal.ColoredPrintf(terminal.Green, fmt.Sprintf("* %s (%s) : \n\t%v\n", item.Name, item.Type, item))
-
-	}
-}
-
 /*************************************************/
 /*************************************************/
 /*************************************************/
@@ -93,11 +78,15 @@ func discoverTarget(host string, timeout time.Duration, threads int) (models.Tar
 		go func(dcv ServiceDiscovery) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			found, err := dcv.Discover(ctx, host, result.IP)
+			founds, err := dcv.Discover(ctx, host, result.IP, timeout)
 			if err != nil {
 				terminal.ColoredError(fmt.Sprintf("error in discover target service %s:%s : %v", host, dcv.Name(), err))
 			} else {
-				result.Result = append(result.Result, found...)
+				for _, f := range founds {
+					f.Name = dcv.Name()
+					f.Type = dcv.Type()
+					result.Result = append(result.Result, f)
+				}
 			}
 		}(discovery)
 	}

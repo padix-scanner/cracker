@@ -25,14 +25,14 @@ type DiscoveryItem struct {
 	Type DiscoveryType `json:"discovery_type"`
 	Name DiscoveryName `json:"name"`
 	// optional
-	Version    string `json:"version"`
-	Port       int    `json:"port"`
-	Protocol   string `json:"protocol"`
-	Product    string `json:"product,omitempty"`
-	State      string `json:"state"`
-	StatusCode int    `json:"status_code,omitempty"`
-	Confidence string `json:"confidence"`
-	Comment    string `json:"comment"`
+	Version    string         `json:"version"`
+	Port       string         `json:"port"`
+	Protocol   string         `json:"protocol"`
+	Product    string         `json:"product,omitempty"`
+	State      string         `json:"state"`
+	StatusCode int            `json:"status_code,omitempty"`
+	Confidence string         `json:"confidence"`
+	Evidences  map[string]any `json:"evidences"`
 }
 
 type TargetDiscoveryResult struct {
