@@ -217,9 +217,10 @@ func GetPage(ctx context.Context, client *http.Client, u *url.URL, UserAgent str
 	}, err
 }
 func ProbePath(ctx context.Context, client *http.Client, u *url.URL, path string, UserAgent string) bool {
-	u.Path = path
-	u.RawQuery = ""
-	resp, err := GetPage(ctx, client, u, UserAgent)
+	url:=u.Clone()
+	url.Path = path
+	url.RawQuery = ""
+	resp, err := GetPage(ctx, client, url, UserAgent)
 	if err != nil {
 		return false
 	}

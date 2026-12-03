@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -27,7 +28,11 @@ var (
 	wpContentRE = regexp.MustCompile(
 		`(?i)/wp-content/|/wp-includes/`,
 	)
-	wpIncludesRE = regexp.MustCompile(`(?i)/wp-includes/`)
+	wpIncludesRE        = regexp.MustCompile(`(?i)/wp-includes/`)
+	versionTokenRE      = regexp.MustCompile(`^[0-9]+\.[0-9]+(?:\.[0-9]+)*$`)
+	versionFromReadmeRE = regexp.MustCompile(`(?i)Version\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?)`)
+	versionFromCSSRE    = regexp.MustCompile(`(?i)Version:\s*([0-9]+\.[0-9]+(?:\.[0-9]+)?)`)
+	userJSONRE          = regexp.MustCompile(`"slug"\s*:\s*"([^"]+)"`)
 )
 
 type wpProbeResult struct {
@@ -119,11 +124,15 @@ func probeWordPress(
 	if !isWP {
 		return result, nil
 	}
+	// Version detection
+	version, versionEvidences := detectVersion(home.Body, client, origin, ctx)
+	maps.Copy(detectionEvidence, versionEvidences)
 
+	if version != "" {
+		result.version = version
+	}
 	result.score = 1 + len(detectionEvidence)
 	result.evidences = detectionEvidence
-
-	// TODO: result.version
 
 	return result, nil
 }
@@ -152,11 +161,120 @@ func Detect(body string, ctx context.Context, client *http.Client, url *url.URL)
 		url = url.JoinPath("wp-login.php")
 		reasons["loginUrl"] = url.String()
 	}
+	// =>check wp config
+	wpConfigUrls := checkExistWPConfigFile(ctx, client, url)
+	if len(wpConfigUrls) > 0 {
+		reasons["wpConfigUrls"] = strings.Join(wpConfigUrls, ",")
 
+	}
+	// =>check users list
+	users := enumerateUsersREST(ctx, client, url)
+	if len(users) > 0 {
+		reasons["usersEnumerates"] = strings.Join(users, ",")
+	}
+	// =>check reasons
 	if len(reasons) == 0 {
 		return false, reasons
 	}
 	return true, reasons
+}
+
+func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context.Context) (string, map[string]any) {
+	orig := u.Clone()
+	UA := constants.AppUserAgent
+	var verEvidences map[string]any = map[string]any{}
+	// Generator meta is the cleanest source.
+	if v, _ := ExtractVersion(homeBody); v != "" {
+		return v, verEvidences
+	}
+
+	// readme.html
+	orig.Path = "/readme.html"
+	orig.RawQuery = ""
+	resp, err := httpx.GetPage(ctx, client, orig, UA)
+	if err == nil && resp.Status == 200 {
+		if m := versionFromReadmeRE.FindStringSubmatch(resp.Body); len(m) > 1 {
+			verEvidences["readmeHtml"] = true
+			return m[1], verEvidences
+		}
+	}
+
+	// Default theme style.css (twentytwenty* / twenty*)
+	for _, theme := range []string{
+		"twentytwentyfour", "twentytwentythree", "twentytwentytwo",
+		"twentytwentyone", "twentytwenty", "twentyseventeen",
+	} {
+		orig.Path = "/wp-content/themes/" + theme + "/style.css"
+		resp, err := httpx.GetPage(ctx, client, orig, UA)
+		if err == nil && resp.Status == 200 {
+			if m := versionFromCSSRE.FindStringSubmatch(resp.Body); len(m) > 1 {
+				verEvidences["theme"] = theme
+
+				return m[1], verEvidences
+			}
+		}
+	}
+	return "", verEvidences
+}
+
+func enumerateUsersREST(ctx context.Context, client *http.Client, u *url.URL) []string {
+	orig := u.Clone()
+	orig.Path = "/wp-json/wp/v2/users"
+	orig.RawQuery = ""
+	resp, err := httpx.GetPage(ctx, client, orig, constants.AppUserAgent)
+	if err != nil || resp.Status != 200 {
+		return nil
+	}
+	// Very light JSON scrape – look for "slug" fields.
+	matches := userJSONRE.FindAllStringSubmatch(resp.Body, 20)
+	seen := make(map[string]struct{})
+	var users []string
+	for _, m := range matches {
+		slug := strings.TrimSpace(m[1])
+		if slug == "" {
+			continue
+		}
+		if _, ok := seen[slug]; ok {
+			continue
+		}
+		seen[slug] = struct{}{}
+		users = append(users, slug)
+	}
+	return users
+}
+
+func checkExistWPConfigFile(ctx context.Context, client *http.Client, u *url.URL) []string {
+	orig := u.Clone()
+	var wpConfigUrls []string
+	var wpConfigFiles []string = []string{
+		"/wp-config.php.bak",
+		"/wp-config.php.old",
+		"/wp-config.php~",
+		"/.wp-config.php.swp",
+	}
+	for _, file := range wpConfigFiles {
+		if httpx.ProbePath(ctx, client, orig, file, constants.AppUserAgent) {
+			orig = orig.JoinPath(file)
+			wpConfigUrls = append(wpConfigUrls, orig.String())
+		}
+	}
+	return wpConfigUrls
+}
+
+// ExtractVersion returns the WordPress version advertised in the generator
+// meta tag (for example "WordPress 6.4.2" → "6.4.2") and where it came from.
+// It returns empty strings when the page does not expose a version.
+func ExtractVersion(body string) (version, source string) {
+	gen := generatorContent(body)
+	if gen == "" || !strings.Contains(strings.ToLower(gen), "wordpress") {
+		return "", ""
+	}
+	for _, field := range strings.Fields(gen) {
+		if versionTokenRE.MatchString(field) {
+			return field, "generator meta tag"
+		}
+	}
+	return "", ""
 }
 
 func generatorContent(body string) string {
