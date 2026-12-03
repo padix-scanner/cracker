@@ -17,7 +17,7 @@ func Start(args []string) bool {
 	fs := flag.NewFlagSet("", flag.ContinueOnError)
 
 	var config *RunnerConfig = &RunnerConfig{
-		Threads: 0, //TODO:
+		HostCheckThreads: 0, //TODO:
 	}
 
 	fs.StringVar(&config.Target, "target", "", "Target IP address or domain")
@@ -47,7 +47,7 @@ func Start(args []string) bool {
 	/*********************************/
 	// Service and technology discovery.
 	terminal.ColoredInfo("Service Discovery")
-	discoveryResult, err := discovery.Run(hosts, config.Threads, config.Timeout)
+	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.Timeout)
 	if err != nil {
 		terminal.ColoredError("Discovery failed:", err)
 		return false

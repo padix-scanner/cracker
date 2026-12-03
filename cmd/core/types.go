@@ -8,6 +8,7 @@ type RunnerConfig struct {
 	List                string
 	IgnoreInvlidTargets bool
 
-	Threads int // 0 = use package defaults
-	Timeout time.Duration
+	HostCheckThreads int // 0 = use package defaults
+	ServiceCheckThreads int // 0 = use package defaults
+	Timeout          time.Duration
 }

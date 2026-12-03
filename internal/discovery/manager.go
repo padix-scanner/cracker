@@ -10,34 +10,40 @@ import (
 	"time"
 )
 
-// DefaultWorkers is the number of services probed concurrently.
-const DefaultWorkers = 2
+// DefaultHostCheckThreads is the number of services probed concurrently.
+const (
+	DefaultHostCheckThreads    = 2
+	DefaultServiceCheckThreads = 2
+)
 
-func Run(targets []models.ScanTarget, workers int, timeout time.Duration) ([]models.TargetDiscoveryResult, error) {
+func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int, timeout time.Duration) ([]models.TargetDiscoveryResult, error) {
 	var results []models.TargetDiscoveryResult
-	if workers <= 0 {
-		workers = DefaultWorkers
+	if hostCheckThreads <= 0 {
+		hostCheckThreads = DefaultHostCheckThreads
+	}
+	if serviceCheckThreads <= 0 {
+		serviceCheckThreads = DefaultServiceCheckThreads
 	}
 	if timeout <= 0 {
-		timeout = 30 * time.Second
+		timeout = 2 * time.Minute
 	}
 
 	// =>iterate hosts
-	sem := make(chan struct{}, workers)
+	sem := make(chan struct{}, hostCheckThreads)
 	var wg sync.WaitGroup
 	for _, host := range targets {
 		wg.Add(1)
 		sem <- struct{}{}
-		go func(targetHost string, timeout time.Duration) {
+		go func(targetHost string, timeout time.Duration, serviceCheckThreads int) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			found, err := discoverTarget(targetHost, timeout)
+			found, err := discoverTarget(targetHost, timeout, serviceCheckThreads)
 			if err != nil {
 				terminal.ColoredError("error in discover target ", targetHost, " : ", err)
 			} else {
 				results = append(results, found)
 			}
-		}(host.Host, timeout)
+		}(host.Host, timeout, serviceCheckThreads)
 	}
 	wg.Wait()
 
@@ -62,7 +68,7 @@ func PrintTargetResults(result []models.DiscoveryItem) {
 /*************************************************/
 /*************************************************/
 /*************************************************/
-func discoverTarget(host string, timeout time.Duration) (models.TargetDiscoveryResult, error) {
+func discoverTarget(host string, timeout time.Duration, threads int) (models.TargetDiscoveryResult, error) {
 	var result models.TargetDiscoveryResult = models.TargetDiscoveryResult{
 		Result: []models.DiscoveryItem{},
 	}
@@ -77,6 +83,25 @@ func discoverTarget(host string, timeout time.Duration) (models.TargetDiscoveryR
 		return result, fmt.Errorf("DNS resolution failed: %w", err)
 	}
 	result.IP = ips[0].IP
+	// =>iterate services
+	sem := make(chan struct{}, threads)
+	var wg sync.WaitGroup
+
+	for _, discovery := range ServiceDiscoveryRegistry {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(dcv ServiceDiscovery) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			found, err := dcv.Discover(ctx, host, result.IP)
+			if err != nil {
+				terminal.ColoredError(fmt.Sprintf("error in discover target service %s:%s : %v", host, dcv.Name(), err))
+			} else {
+				result.Result = append(result.Result, found...)
+			}
+		}(discovery)
+	}
+	wg.Wait()
 
 	return result, nil
 }
