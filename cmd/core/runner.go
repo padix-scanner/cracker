@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"os"
+	"padix_cracker/internal/attack"
 	"padix_cracker/internal/discovery"
 	"padix_cracker/internal/terminal"
 	"padix_cracker/pkg/constants"
@@ -30,13 +32,25 @@ func Start(args []string) bool {
 	terminal.ColoredInfo("Target hosts count: ", len(hosts))
 	/*********************************/
 	// Service and technology discovery.
-	terminal.ColoredInfo("Service Discovery")
+	terminal.ColoredInfo("Target Services Discovery...")
 	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.Timeout)
 	if err != nil {
 		terminal.ColoredError("Discovery failed:", err)
 		return false
 	}
 	discovery.PrintTargets(discoveryResult)
+	// =>service attack if selected
+
+	if config.MitreAttackTechnique != "" {
+		terminal.ColoredFprintln(os.Stdout, terminal.Blue, "--------------------------------------------------")
+		terminal.ColoredInfo("Target Services Attack...")
+		attackResult, err := attack.Run(discoveryResult, config.HostCheckThreads, config.ServiceCheckThreads, config.Timeout)
+		if err != nil {
+			terminal.ColoredError("Discovery failed:", err)
+			return false
+		}
+		attack.PrintResults(attackResult)
+	}
 
 	return true
 }
@@ -127,6 +141,7 @@ func parseProgramArgs(args []string) *RunnerConfig {
 		for _, t := range SupportedMitreAttackTechniques {
 			if constants.MitreAttackTechnique(mitreTechnique) == t {
 				valid = true
+				config.MitreAttackTechnique = constants.MitreAttackTechnique(mitreTechnique)
 				break
 			}
 		}

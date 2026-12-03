@@ -41,4 +41,5 @@ type DiscoveryItem struct {
 type TargetDiscoveryResult struct {
 	Result []DiscoveryItem
 	IP     net.IP
+	Host   string
 }

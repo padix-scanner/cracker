@@ -12,7 +12,7 @@ import (
 
 func PrintTargets(results []models.TargetDiscoveryResult) {
 	terminal.ColoredInfo(fmt.Sprintf(
-		"\nDiscovery Results: %d targets\n",
+		"Discovery Results: %d targets\n",
 		len(results),
 	))
 
