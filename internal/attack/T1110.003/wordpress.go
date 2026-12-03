@@ -3,7 +3,9 @@ package t1110003
 import (
 	"context"
 	"fmt"
+	"net"
 	"padix_cracker/internal/lib/credgen"
+	"padix_cracker/internal/lib/httpx"
 	"padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"strings"
@@ -15,10 +17,10 @@ func (WordpressServiceAttack) Name() models.DiscoveryName {
 	return models.WordpressDiscovery
 }
 
-func (WordpressServiceAttack) Attack(ctx context.Context, discovery models.DiscoveryItem) ([]models.AttackItem, error) {
+func (WordpressServiceAttack) Attack(ctx context.Context, discovery models.DiscoveryItem, host string, ip net.IP) ([]models.AttackItem, error) {
 	var result []models.AttackItem = []models.AttackItem{}
 	// =>generate user,pass
-	users, pass, err := generateUserPasswords(discovery)
+	users, pass, err := generateUserPasswords(discovery, host)
 	if err != nil {
 		return result, err
 	}
@@ -29,7 +31,7 @@ func (WordpressServiceAttack) Attack(ctx context.Context, discovery models.Disco
 }
 
 /***************************************/
-func generateUserPasswords(discovery models.DiscoveryItem) (users []string, passwords []string, err error) {
+func generateUserPasswords(discovery models.DiscoveryItem, host string) (users []string, passwords []string, err error) {
 	var passwordsList []string
 	// =>get predefined wp users
 	var predefinedUsers []string
@@ -41,10 +43,17 @@ func generateUserPasswords(discovery models.DiscoveryItem) (users []string, pass
 			}
 		}
 	}
+	// =>get domains
+	domain, err := httpx.ExtractDomain(host)
+	if err != nil {
+		domain = ""
+	}
+	fmt.Println("mmmmm",host, domain)
 	// =>generate usernames list
 	usersList, err := credgen.GenerateUsersList(credgen.UsersGeneratorOptions{
 		Typ:             credgen.UsernameOrEmailGenerate,
 		PredefinedUsers: predefinedUsers,
+		Domain:          domain,
 	})
 	if err != nil {
 		return usersList, passwordsList, fmt.Errorf("wp T1110.003 attack credgen users: ", err)

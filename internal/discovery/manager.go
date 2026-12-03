@@ -41,6 +41,7 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 			if err != nil {
 				terminal.ColoredError("error in discover target ", targetHost, " : ", err)
 			} else {
+				found.Host = targetHost
 				results = append(results, found)
 			}
 		}(host.Host, timeout, serviceCheckThreads)

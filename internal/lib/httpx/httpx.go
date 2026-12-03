@@ -217,7 +217,7 @@ func GetPage(ctx context.Context, client *http.Client, u *url.URL, UserAgent str
 	}, err
 }
 func ProbePath(ctx context.Context, client *http.Client, u *url.URL, path string, UserAgent string) bool {
-	url:=u.Clone()
+	url := u.Clone()
 	url.Path = path
 	url.RawQuery = ""
 	resp, err := GetPage(ctx, client, url, UserAgent)
@@ -250,6 +250,25 @@ func normalizeURL(raw string) (*url.URL, error) {
 		return nil, fmt.Errorf("url %q has no host", raw)
 	}
 	return u, nil
+}
+func ExtractDomain(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("empty input")
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "http://" + raw // scheme only needed to make url.Parse see a host
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "" {
+		return "", fmt.Errorf("no host in %q", raw)
+	}
+	host = strings.TrimPrefix(host, "www.")
+	return host, nil
 }
 
 /*************************************************/
