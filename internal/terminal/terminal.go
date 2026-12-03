@@ -38,6 +38,14 @@ func ColoredError(values ...any) {
 	fmt.Fprint(w, Reset)
 }
 
+func ColoredWarn(values ...any) {
+	w := os.Stderr
+	fmt.Fprint(w, YellowText(BoldText("[Warning] ")))
+	fmt.Fprint(w, Yellow)
+	fmt.Fprintln(w, values...)
+	fmt.Fprint(w, Reset)
+}
+
 func ColoredInfo(values ...any) {
 	w := os.Stderr
 	fmt.Fprint(w, CyanText(BoldText("[Info] ")))

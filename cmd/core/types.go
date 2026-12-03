@@ -1,14 +1,22 @@
 package main
 
-import "time"
+import (
+	"padix_cracker/pkg/constants"
+	"time"
+)
 
 type RunnerConfig struct {
-	Target              string
-	Range               string
-	List                string
-	IgnoreInvlidTargets bool
+	Target               string
+	Range                string
+	List                 string
+	IgnoreInvalidTargets bool
+	MitreAttackTechnique constants.MitreAttackTechnique
 
-	HostCheckThreads int // 0 = use package defaults
+	HostCheckThreads    int // 0 = use package defaults
 	ServiceCheckThreads int // 0 = use package defaults
-	Timeout          time.Duration
+	Timeout             time.Duration
+}
+
+var SupportedMitreAttackTechniques []constants.MitreAttackTechnique = []constants.MitreAttackTechnique{
+	constants.ButeForcePasswordSprayingMitreAttackTechnique,
 }

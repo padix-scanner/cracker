@@ -46,12 +46,13 @@ func printUsage() {
 	fmt.Println("  --range,  -l2   Target IP range (start/end)")
 	fmt.Println("  --list,   -l3   Target IPs or domains list")
 	fmt.Println("  --ignore-invalid-targets,   -i1   Ignore invalid Target IPs or domains")
-	// fmt.Println("  --format   Report format: text or json")
-	// fmt.Println("  --output   Report output path")
+	fmt.Println("  --mitre-technique,   -m   Target Mitre Attack Technique that must executed")
+	
 
 	fmt.Println()
 	fmt.Println("Examples:")
 	fmt.Printf("  %s -l1 example.com\n", appCommandName)
 	fmt.Printf("  %s -l2 192.168.1.10-192.168.2.30\n", appCommandName)
 	fmt.Printf("  %s -l3 hosts.txt\n", appCommandName)
+	fmt.Printf("  %s -l1 example.com -m T1110.003\n", appCommandName)
 }

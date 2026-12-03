@@ -6,33 +6,17 @@ import (
 	"fmt"
 	"net"
 	"net/url"
-	"os"
 	"padix_cracker/internal/discovery"
 	"padix_cracker/internal/terminal"
+	"padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"strings"
 )
 
 func Start(args []string) bool {
-	fs := flag.NewFlagSet("", flag.ContinueOnError)
-
-	var config *RunnerConfig = &RunnerConfig{
-		HostCheckThreads: 0, //TODO:
-	}
-
-	fs.StringVar(&config.Target, "target", "", "Target IP address or domain")
-	fs.StringVar(&config.Target, "l1", "", "Alias for --target")
-
-	fs.StringVar(&config.Range, "range", "", "Target IP range")
-	fs.StringVar(&config.Range, "l2", "", "Alias for --range")
-
-	fs.StringVar(&config.List, "list", "", "Target IPs or domains list")
-	fs.StringVar(&config.List, "l3", "", "Alias for --list")
-
-	fs.BoolVar(&config.IgnoreInvlidTargets, "ignore-invalid-targets", false, "Ignore invalid Target IPs or domains")
-	fs.BoolVar(&config.IgnoreInvlidTargets, "i1", false, "Alias for --ignore-invalid-targets")
-	if err := fs.Parse(args); err != nil {
-		terminal.ColoredError("failed to parse args: ", err)
+	// =>parse args
+	config := parseProgramArgs(args)
+	if config == nil {
 		return false
 	}
 	// =>banner
@@ -41,7 +25,7 @@ func Start(args []string) bool {
 	hosts, err := readyHostsListAndValidate(config)
 	if err != nil {
 		terminal.ColoredError("invalid target: ", err)
-		os.Exit(1)
+		return false
 	}
 	terminal.ColoredInfo("Target hosts count: ", len(hosts))
 	/*********************************/
@@ -83,7 +67,7 @@ func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanTarget, error
 	if config.Target != "" {
 		config.Target = normalizeTarget(config.Target)
 		err := validateTarget(config.Target)
-		if err != nil && !config.IgnoreInvlidTargets {
+		if err != nil && !config.IgnoreInvalidTargets {
 			return hosts, err
 		}
 		hosts = append(hosts, models.ScanTarget{Host: config.Target})
@@ -91,13 +75,13 @@ func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanTarget, error
 
 	if config.Range != "" {
 		ips, err := parseRange(config.Range)
-		if err != nil && !config.IgnoreInvlidTargets {
+		if err != nil && !config.IgnoreInvalidTargets {
 			return hosts, err
 		}
 		for _, ip := range ips {
 			ip = normalizeTarget(ip)
 			err := validateTarget(ip)
-			if err != nil && !config.IgnoreInvlidTargets {
+			if err != nil && !config.IgnoreInvalidTargets {
 				return hosts, err
 			}
 			hosts = append(hosts, models.ScanTarget{Host: ip, IP: net.ParseIP(ip)})
@@ -110,9 +94,54 @@ func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanTarget, error
 	return hosts, nil
 }
 
+func parseProgramArgs(args []string) *RunnerConfig {
+	fs := flag.NewFlagSet("", flag.ContinueOnError)
+
+	var config *RunnerConfig = &RunnerConfig{
+		HostCheckThreads: 0, //TODO:
+	}
+
+	fs.StringVar(&config.Target, "target", "", "Target IP address or domain")
+	fs.StringVar(&config.Target, "l1", "", "Alias for --target")
+
+	fs.StringVar(&config.Range, "range", "", "Target IP range")
+	fs.StringVar(&config.Range, "l2", "", "Alias for --range")
+
+	fs.StringVar(&config.List, "list", "", "Target IPs or domains list")
+	fs.StringVar(&config.List, "l3", "", "Alias for --list")
+
+	fs.BoolVar(&config.IgnoreInvalidTargets, "ignore-invalid-targets", false, "Ignore invalid Target IPs or domains")
+	fs.BoolVar(&config.IgnoreInvalidTargets, "i1", false, "Alias for --ignore-invalid-targets")
+
+	var mitreTechnique string
+	fs.StringVar(&mitreTechnique, "mitre-technique", "", "Target Mitre Attack Technique that must executed")
+	fs.StringVar(&mitreTechnique, "m", "", "Alias for --mitre-technique")
+
+	if err := fs.Parse(args); err != nil {
+		terminal.ColoredError("failed to parse args: ", err)
+		return nil
+	}
+	// =>validate mitre technique
+	if mitreTechnique != "" {
+		valid := false
+		for _, t := range SupportedMitreAttackTechniques {
+			if constants.MitreAttackTechnique(mitreTechnique) == t {
+				valid = true
+				break
+			}
+		}
+		if !valid {
+			terminal.ColoredWarn("invalid MitreAttackTechnique. supported techniques: ", SupportedMitreAttackTechniques)
+		}
+	}
+
+	return config
+}
+
 /*************************************************/
 /*************************************************/
 /*************************************************/
+
 func normalizeTarget(target string) string {
 	target = strings.TrimSpace(target)
 	target = strings.TrimPrefix(target, "http://")

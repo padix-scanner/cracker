@@ -15,3 +15,10 @@ make build
 ```bash
 ./bin/padixcracker --target 192.168.1.10
 ```
+
+## Sample commands
+
+1. discover services and Brute Force with Password Spraying:
+```bash
+make build && ./bin/padixcracker -l1 https://www.expania.es -m T1110.003
+```
