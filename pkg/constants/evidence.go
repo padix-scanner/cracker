@@ -6,6 +6,7 @@ const (
 	HasWpContentEvidence        EvidenceType = "wp_content"
 	HasWpAdminEvidence          EvidenceType = "wp_admin"
 	HasWpIncludesEvidence       EvidenceType = "wp_includes"
+	HasWpRESTApiEvidence        EvidenceType = "wp_json"
 	HasREADMEEvidence           EvidenceType = "readme"
 	WpThemeEvidence             EvidenceType = "wp_theme"
 	HasGeneratorMetaTagEvidence EvidenceType = "generator_meta_tag"

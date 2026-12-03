@@ -161,6 +161,10 @@ func Detect(body string, ctx context.Context, client *http.Client, url *url.URL)
 		url = url.JoinPath("wp-login.php")
 		reasons[C.LoginUrlEvidence] = url.String()
 	}
+	// =>check wp json
+	if httpx.ProbePath(ctx, client, url, "/wp-json/", UA) {
+		reasons[C.HasWpRESTApiEvidence] = true
+	}
 	// =>check wp config
 	wpConfigUrls := checkExistWPConfigFile(ctx, client, url)
 	if len(wpConfigUrls) > 0 {
