@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"padix_cracker/internal/terminal"
+	"padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -118,16 +119,16 @@ func printField(label, value string) {
 	fmt.Printf("%s\n", value)
 }
 
-func printEvidence(evidences map[string]any, indent int) {
+func printEvidence(evidences map[constants.EvidenceType]any, indent int) {
 	if len(evidences) == 0 {
 		return
 	}
 
-	keys := make([]string, 0, len(evidences))
+	keys := make([]constants.EvidenceType, 0, len(evidences))
 	for key := range evidences {
 		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 
 	prefix := strings.Repeat(" ", indent)
 
@@ -135,7 +136,7 @@ func printEvidence(evidences map[string]any, indent int) {
 		value := evidences[key]
 
 		switch v := value.(type) {
-		case map[string]any:
+		case map[constants.EvidenceType]any:
 			fmt.Printf("%s%s:\n", prefix, key)
 			printEvidence(v, indent+4)
 
@@ -160,7 +161,7 @@ func printEvidence(evidences map[string]any, indent int) {
 
 func printEvidenceValue(value any, indent int) {
 	switch v := value.(type) {
-	case map[string]any:
+	case map[constants.EvidenceType]any:
 		fmt.Println()
 		printEvidence(v, indent+2)
 

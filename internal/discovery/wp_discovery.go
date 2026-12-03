@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"padix_cracker/internal/lib/httpx"
-	"padix_cracker/pkg/constants"
+	C "padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"regexp"
 	"strings"
@@ -41,7 +41,7 @@ type wpProbeResult struct {
 	statusCode int
 	port       string
 	scheme     string
-	evidences  map[string]any
+	evidences  map[C.EvidenceType]any
 }
 
 type WordPressDiscovery struct{}
@@ -92,9 +92,9 @@ func probeWordPress(
 ) (wpProbeResult, error) {
 	result := wpProbeResult{
 		score:     0,
-		evidences: map[string]any{},
+		evidences: map[C.EvidenceType]any{},
 	}
-	UA := constants.AppUserAgent
+	UA := C.AppUserAgent
 	base, err := url.Parse(host)
 	if err != nil {
 		return result, fmt.Errorf("invalid assessment URL")
@@ -137,40 +137,40 @@ func probeWordPress(
 	return result, nil
 }
 
-func Detect(body string, ctx context.Context, client *http.Client, url *url.URL) (found bool, evidences map[string]any) {
-	UA := constants.AppUserAgent
+func Detect(body string, ctx context.Context, client *http.Client, url *url.URL) (found bool, evidences map[C.EvidenceType]any) {
+	UA := C.AppUserAgent
 	lower := strings.ToLower(body)
 
-	var reasons map[string]any = map[string]any{}
+	var reasons map[C.EvidenceType]any = map[C.EvidenceType]any{}
 	if wpContentRE.MatchString(lower) {
-		reasons["wpContent"] = true
+		reasons[C.HasWpContentEvidence] = true
 	}
 	if wpIncludesRE.MatchString(lower) {
-		reasons["wpIncludes"] = true
+		reasons[C.HasWpIncludesEvidence] = true
 	}
 	if httpx.ProbePath(ctx, client, url, "/wp-admin/", UA) {
-		reasons["wpAdmin"] = true
+		reasons[C.HasWpAdminEvidence] = true
 	}
 	// =>if content has generator meta tag
 	if gen := generatorContent(body); gen != "" &&
 		strings.Contains(strings.ToLower(gen), "wordpress") {
-		reasons["generatorMetaTag"] = gen
+		reasons[C.HasGeneratorMetaTagEvidence] = gen
 	}
 	// =>check login page
 	if httpx.ProbePath(ctx, client, url, "/wp-login.php", UA) {
 		url = url.JoinPath("wp-login.php")
-		reasons["loginUrl"] = url.String()
+		reasons[C.LoginUrlEvidence] = url.String()
 	}
 	// =>check wp config
 	wpConfigUrls := checkExistWPConfigFile(ctx, client, url)
 	if len(wpConfigUrls) > 0 {
-		reasons["wpConfigUrls"] = strings.Join(wpConfigUrls, ",")
+		reasons[C.WpConfigUrlsEvidence] = strings.Join(wpConfigUrls, ",")
 
 	}
 	// =>check users list
 	users := enumerateUsersREST(ctx, client, url)
 	if len(users) > 0 {
-		reasons["usersEnumerates"] = strings.Join(users, ",")
+		reasons[C.FoundedUsersEvidence] = strings.Join(users, ",")
 	}
 	// =>check reasons
 	if len(reasons) == 0 {
@@ -179,10 +179,10 @@ func Detect(body string, ctx context.Context, client *http.Client, url *url.URL)
 	return true, reasons
 }
 
-func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context.Context) (string, map[string]any) {
+func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context.Context) (string, map[C.EvidenceType]any) {
 	orig := u.Clone()
-	UA := constants.AppUserAgent
-	var verEvidences map[string]any = map[string]any{}
+	UA := C.AppUserAgent
+	var verEvidences map[C.EvidenceType]any = map[C.EvidenceType]any{}
 	// Generator meta is the cleanest source.
 	if v, _ := ExtractVersion(homeBody); v != "" {
 		return v, verEvidences
@@ -194,7 +194,7 @@ func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context
 	resp, err := httpx.GetPage(ctx, client, orig, UA)
 	if err == nil && resp.Status == 200 {
 		if m := versionFromReadmeRE.FindStringSubmatch(resp.Body); len(m) > 1 {
-			verEvidences["readmeHtml"] = true
+			verEvidences[C.HasREADMEEvidence] = true
 			return m[1], verEvidences
 		}
 	}
@@ -208,7 +208,7 @@ func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context
 		resp, err := httpx.GetPage(ctx, client, orig, UA)
 		if err == nil && resp.Status == 200 {
 			if m := versionFromCSSRE.FindStringSubmatch(resp.Body); len(m) > 1 {
-				verEvidences["theme"] = theme
+				verEvidences[C.WpThemeEvidence] = theme
 
 				return m[1], verEvidences
 			}
@@ -221,7 +221,7 @@ func enumerateUsersREST(ctx context.Context, client *http.Client, u *url.URL) []
 	orig := u.Clone()
 	orig.Path = "/wp-json/wp/v2/users"
 	orig.RawQuery = ""
-	resp, err := httpx.GetPage(ctx, client, orig, constants.AppUserAgent)
+	resp, err := httpx.GetPage(ctx, client, orig, C.AppUserAgent)
 	if err != nil || resp.Status != 200 {
 		return nil
 	}
@@ -253,7 +253,7 @@ func checkExistWPConfigFile(ctx context.Context, client *http.Client, u *url.URL
 		"/.wp-config.php.swp",
 	}
 	for _, file := range wpConfigFiles {
-		if httpx.ProbePath(ctx, client, orig, file, constants.AppUserAgent) {
+		if httpx.ProbePath(ctx, client, orig, file, C.AppUserAgent) {
 			orig = orig.JoinPath(file)
 			wpConfigUrls = append(wpConfigUrls, orig.String())
 		}
