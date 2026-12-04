@@ -17,7 +17,7 @@ type DiscoveryName string
 const (
 	// SshDiscovery       DiscoveryName = "SSH"
 	WordpressDiscovery DiscoveryName = "WordPress"
-	// MysqlDiscovery     DiscoveryName = "MySql"
+	MysqlDiscovery     DiscoveryName = "MySql"
 	// FtpDiscovery       DiscoveryName = "FTP"
 	// RedisDiscovery     DiscoveryName = "Redis"
 	// RdpDiscovery       DiscoveryName = "RDP"

@@ -21,5 +21,6 @@ func Register(c ServiceDiscovery) {
 
 func init() {
 	Register(WordPressDiscovery{})
+	Register(MysqlDiscovery{})
 	// TODO: others
 }

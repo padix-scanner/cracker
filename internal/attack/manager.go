@@ -23,7 +23,7 @@ func Run(targets []models.TargetDiscoveryResult, hostCheckThreads, serviceCheckT
 		serviceCheckThreads = DefaultServiceCheckThreads
 	}
 	if timeout <= 0 {
-		timeout = 2 * time.Minute
+		timeout = 60 * time.Minute
 	}
 	// =>iterate hosts
 	sem := make(chan struct{}, hostCheckThreads)
