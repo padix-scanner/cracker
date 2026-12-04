@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"padix_cracker/internal/lib/httpx"
 	"padix_cracker/internal/terminal"
 	"padix_cracker/pkg/models"
 	"sync"
@@ -64,7 +65,8 @@ func discoverTarget(host string, timeout time.Duration, threads int) (models.Tar
 	)
 	defer cancel()
 	// Resolve target.
-	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	domain := httpx.ConvertHost2Domain(host)
+	ips, err := net.DefaultResolver.LookupIPAddr(ctx, domain)
 	if err != nil {
 		return result, fmt.Errorf("DNS resolution failed: %w", err)
 	}

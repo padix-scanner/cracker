@@ -72,6 +72,9 @@ func getCommonPasswords() []string {
 		"letmein",
 		"test",
 		"guest",
+		"adminpass",
+		"admindemo",
+		"P@ssw0rd",
 	}
 	return commonPasswords
 }

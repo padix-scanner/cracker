@@ -159,8 +159,8 @@ func parseProgramArgs(args []string) *RunnerConfig {
 
 func normalizeTarget(target string) string {
 	target = strings.TrimSpace(target)
-	target = strings.TrimPrefix(target, "http://")
-	target = strings.TrimPrefix(target, "https://")
+	// target = strings.TrimPrefix(target, "http://")
+	// target = strings.TrimPrefix(target, "https://")
 
 	if host, _, err := net.SplitHostPort(target); err == nil {
 		return host
@@ -180,8 +180,8 @@ func validateTarget(target string) error {
 	}
 
 	// =>check valid hostname
-	u, err := url.Parse("//" + target)
-	if err != nil || u.Hostname() != target {
+	u, err := url.Parse(target)
+	if err != nil || u.String() != target {
 		return fmt.Errorf("target is invalid domain")
 	}
 

@@ -241,7 +241,6 @@ func normalizeURL(raw string) (*url.URL, error) {
 			raw = "https://" + raw
 		}
 	}
-
 	u, err := url.Parse(raw)
 	if err != nil {
 		return nil, err
@@ -268,7 +267,21 @@ func ExtractDomain(raw string) (string, error) {
 		return "", fmt.Errorf("no host in %q", raw)
 	}
 	host = strings.TrimPrefix(host, "www.")
+	// =>check if ip
+	checkIp := net.ParseIP(host)
+	if checkIp != nil && len(checkIp) > 0 {
+		return "", fmt.Errorf("IP format")
+	}
 	return host, nil
+}
+
+func ConvertHost2Domain(host string) string {
+	u, err := url.Parse(host)
+	if err != nil {
+		return ""
+	}
+	// fmt.Println("sss",u.Hostname)
+	return u.Hostname()
 }
 
 /*************************************************/
