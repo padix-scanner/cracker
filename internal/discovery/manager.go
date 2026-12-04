@@ -33,6 +33,7 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 	sem := make(chan struct{}, hostCheckThreads)
 	var wg sync.WaitGroup
 	for _, host := range targets {
+		// fmt.Println("nnnn", host)
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(targetHost string, timeout time.Duration, serviceCheckThreads int) {
@@ -68,7 +69,7 @@ func discoverTarget(host string, timeout time.Duration, threads int) (models.Tar
 	domain := httpx.ConvertHost2Domain(host)
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, domain)
 	if err != nil {
-		return result, fmt.Errorf("DNS resolution failed: %w", err)
+		return result, fmt.Errorf("DNS resolution failed for %s: %w",domain, err)
 	}
 	result.IP = ips[0].IP
 	// =>iterate services

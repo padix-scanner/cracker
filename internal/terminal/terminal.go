@@ -47,9 +47,18 @@ func ColoredWarn(values ...any) {
 }
 
 func ColoredInfo(values ...any) {
-	w := os.Stderr
+	w := os.Stdout
 	fmt.Fprint(w, CyanText(BoldText("[Info] ")))
 	fmt.Fprint(w, Cyan)
+	fmt.Fprintln(w, values...)
+	fmt.Fprint(w, Reset)
+}
+
+
+func ColoredSuccess(values ...any) {
+	w := os.Stdout
+	fmt.Fprint(w, GreenText(BoldText("[Success] ")))
+	fmt.Fprint(w, Green)
 	fmt.Fprintln(w, values...)
 	fmt.Fprint(w, Reset)
 }

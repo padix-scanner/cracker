@@ -2,7 +2,7 @@ package attack
 
 import (
 	"context"
-	t1110003 "padix_cracker/internal/attack/T1110.003"
+	t1110001 "padix_cracker/internal/attack/T1110.001"
 	"padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"time"
@@ -20,6 +20,6 @@ func Register(c MitreAttack) {
 }
 
 func init() {
-	Register(t1110003.T1110003MitreAttack{})
+	Register(t1110001.T1110003MitreAttack{})
 	// TODO: others
 }

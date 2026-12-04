@@ -1,4 +1,4 @@
-package t1110003
+package t1110001
 
 import (
 	"context"
@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-type T1110003ServiceAttack interface {
+type T1110001ServiceAttack interface {
 	Name() models.DiscoveryName
 	Attack(ctx context.Context, discovery models.DiscoveryItem, host string, ip net.IP) ([]models.AttackItem, error)
 }
 
-var serviceAttacks []T1110003ServiceAttack
+var serviceAttacks []T1110001ServiceAttack
 
 func init() {
 	serviceAttacks = append(serviceAttacks, WordpressServiceAttack{})
@@ -24,7 +24,7 @@ func init() {
 type T1110003MitreAttack struct{}
 
 func (T1110003MitreAttack) Name() constants.MitreAttackTechnique {
-	return constants.ButeForcePasswordSprayingMitreAttackTechnique
+	return constants.ButeForcePasswordGuessingMitreAttackTechnique
 }
 
 func (T1110003MitreAttack) Attack(ctx context.Context, target models.TargetDiscoveryResult, timeout time.Duration) ([]models.AttackItem, error) {
@@ -35,7 +35,7 @@ func (T1110003MitreAttack) Attack(ctx context.Context, target models.TargetDisco
 			if att.Name() == res.Name {
 				attRes, err := att.Attack(ctx, res, target.Host, target.IP)
 				if err != nil {
-					terminal.ColoredError("error in T1110.003 attack: ", err)
+					terminal.ColoredError("error in T1110.001 attack: ", err)
 				} else {
 					result = append(result, attRes...)
 				}

@@ -20,5 +20,5 @@ make build
 
 1. discover services and Brute Force with Password Spraying:
 ```bash
-make build && ./bin/padixcracker -l1 https://www.expania.es -m T1110.003
+make build && ./bin/padixcracker -l1 https://www.expania.es -m T1110.001
 ```

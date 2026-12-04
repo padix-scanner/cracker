@@ -18,5 +18,5 @@ type RunnerConfig struct {
 }
 
 var SupportedMitreAttackTechniques []constants.MitreAttackTechnique = []constants.MitreAttackTechnique{
-	constants.ButeForcePasswordSprayingMitreAttackTechnique,
+	constants.ButeForcePasswordGuessingMitreAttackTechnique,
 }

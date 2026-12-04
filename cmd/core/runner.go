@@ -162,9 +162,9 @@ func normalizeTarget(target string) string {
 	// target = strings.TrimPrefix(target, "http://")
 	// target = strings.TrimPrefix(target, "https://")
 
-	if host, _, err := net.SplitHostPort(target); err == nil {
-		return host
-	}
+	// if host, _, err := net.SplitHostPort(target); err == nil {
+	// 	return host
+	// }
 
 	return strings.TrimSuffix(target, "/")
 }

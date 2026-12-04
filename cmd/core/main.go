@@ -54,5 +54,5 @@ func printUsage() {
 	fmt.Printf("  %s -l1 example.com\n", appCommandName)
 	fmt.Printf("  %s -l2 192.168.1.10-192.168.2.30\n", appCommandName)
 	fmt.Printf("  %s -l3 hosts.txt\n", appCommandName)
-	fmt.Printf("  %s -l1 example.com -m T1110.003\n", appCommandName)
+	fmt.Printf("  %s -l1 example.com -m T1110.001\n", appCommandName)
 }

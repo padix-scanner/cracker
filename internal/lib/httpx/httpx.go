@@ -280,7 +280,7 @@ func ConvertHost2Domain(host string) string {
 	if err != nil {
 		return ""
 	}
-	// fmt.Println("sss",u.Hostname)
+	// fmt.Println("sss",u.Hostname, host)
 	return u.Hostname()
 }
 
