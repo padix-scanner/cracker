@@ -7,6 +7,7 @@ FIrst Scan Hosts and then try to crack them with custom and auto generated crede
 1. build it
 
 ```bash
+go mod download
 make build
 ```
 

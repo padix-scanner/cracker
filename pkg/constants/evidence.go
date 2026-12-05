@@ -13,4 +13,6 @@ const (
 	LoginUrlEvidence            EvidenceType = "login_url"
 	WpConfigUrlsEvidence        EvidenceType = "wp_config_urls"
 	FoundedUsersEvidence        EvidenceType = "founded_users"
+	HasHandshakeEvidence        EvidenceType = "handshake"
+	ServiceBannerEvidence       EvidenceType = "service_banner"
 )

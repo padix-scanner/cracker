@@ -8,8 +8,11 @@ import (
 type DiscoveryType string
 
 const (
-	DiscoveryProtocolType   DiscoveryType = "Protocol"
-	DiscoveryWebServiceType DiscoveryType = "WebService"
+	DiscoveryWebServiceType     DiscoveryType = "WebService"
+	DiscoveryDatabaseType       DiscoveryType = "Database"
+	DiscoveryProtocolType       DiscoveryType = "Protocol"
+	DiscoveryRemoteAccessType   DiscoveryType = "RemoteAccess"
+	DiscoveryNetworkServiceType DiscoveryType = "NetworkService"
 )
 
 type DiscoveryName string
