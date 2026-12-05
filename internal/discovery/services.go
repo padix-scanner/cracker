@@ -23,5 +23,6 @@ func init() {
 	Register(WordPressDiscovery{})
 	Register(MysqlDiscovery{})
 	Register(DNSDiscovery{})
+	Register(FTPDiscovery{})
 	// TODO: others
 }

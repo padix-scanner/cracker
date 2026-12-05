@@ -21,7 +21,7 @@ const (
 	WordpressDiscovery DiscoveryName = "WordPress"
 	MysqlDiscovery     DiscoveryName = "MySql"
 	DNSDiscoveryName   DiscoveryName = "DNS"
-	// FtpDiscovery       DiscoveryName = "FTP"
+	FtpDiscovery       DiscoveryName = "FTP"
 	// RedisDiscovery     DiscoveryName = "Redis"
 	// RdpDiscovery       DiscoveryName = "RDP"
 )
