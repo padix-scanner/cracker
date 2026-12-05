@@ -13,9 +13,11 @@ import (
 	"padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"strings"
+	"time"
 )
 
 func Start(args []string) bool {
+	start := time.Now()
 	// =>parse args
 	config := parseProgramArgs(args)
 	if config == nil {
@@ -33,7 +35,7 @@ func Start(args []string) bool {
 	/*********************************/
 	// Service and technology discovery.
 	terminal.ColoredInfo("Target Services Discovery...")
-	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.Timeout)
+	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout)
 	if err != nil {
 		terminal.ColoredError("Discovery failed:", err)
 		return false
@@ -44,14 +46,14 @@ func Start(args []string) bool {
 	if config.MitreAttackTechnique != "" {
 		terminal.ColoredFprintln(os.Stdout, terminal.Blue, "--------------------------------------------------")
 		terminal.ColoredInfo("Target Services Attack...")
-		attackResult, err := attack.Run(discoveryResult, config.HostCheckThreads, config.ServiceCheckThreads, config.Timeout)
+		attackResult, err := attack.Run(discoveryResult, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout)
 		if err != nil {
 			terminal.ColoredError("Discovery failed:", err)
 			return false
 		}
 		attack.PrintResults(attackResult)
 	}
-
+	terminal.ColoredFprintln(os.Stdout, terminal.Magenta, fmt.Sprintf("Execution time: %s\n", time.Since(start)))
 	return true
 }
 
@@ -126,6 +128,9 @@ func parseProgramArgs(args []string) *RunnerConfig {
 
 	fs.BoolVar(&config.IgnoreInvalidTargets, "ignore-invalid-targets", false, "Ignore invalid Target IPs or domains")
 	fs.BoolVar(&config.IgnoreInvalidTargets, "i1", false, "Alias for --ignore-invalid-targets")
+
+	fs.DurationVar(&config.DiscoveryTimeout, "discovery-timeout", 2*time.Minute, "discovery timeout")
+	fs.DurationVar(&config.DiscoveryTimeout, "t1", 2*time.Minute, "Alias for --discovery-timeout")
 
 	var mitreTechnique string
 	fs.StringVar(&mitreTechnique, "mitre-technique", "", "Target Mitre Attack Technique that must executed")

@@ -275,15 +275,6 @@ func ExtractDomain(raw string) (string, error) {
 	return host, nil
 }
 
-func ConvertHost2Domain(host string) string {
-	u, err := url.Parse(host)
-	if err != nil {
-		return ""
-	}
-	// fmt.Println("sss",u.Hostname, host)
-	return u.Hostname()
-}
-
 /*************************************************/
 /*************************************************/
 /*************************************************/

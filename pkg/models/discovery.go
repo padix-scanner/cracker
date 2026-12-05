@@ -8,11 +8,10 @@ import (
 type DiscoveryType string
 
 const (
-	DiscoveryWebServiceType     DiscoveryType = "WebService"
-	DiscoveryDatabaseType       DiscoveryType = "Database"
-	DiscoveryProtocolType       DiscoveryType = "Protocol"
-	DiscoveryRemoteAccessType   DiscoveryType = "RemoteAccess"
-	DiscoveryNetworkServiceType DiscoveryType = "NetworkService"
+	DiscoveryWebServiceType   DiscoveryType = "WebService"
+	DiscoveryDatabaseType     DiscoveryType = "Database"
+	DiscoveryProtocolType     DiscoveryType = "Protocol"
+	DiscoveryRemoteAccessType DiscoveryType = "RemoteAccess"
 )
 
 type DiscoveryName string
@@ -21,6 +20,7 @@ const (
 	// SshDiscovery       DiscoveryName = "SSH"
 	WordpressDiscovery DiscoveryName = "WordPress"
 	MysqlDiscovery     DiscoveryName = "MySql"
+	DNSDiscoveryName   DiscoveryName = "DNS"
 	// FtpDiscovery       DiscoveryName = "FTP"
 	// RedisDiscovery     DiscoveryName = "Redis"
 	// RdpDiscovery       DiscoveryName = "RDP"

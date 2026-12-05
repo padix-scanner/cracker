@@ -66,10 +66,10 @@ func discoverTarget(host string, timeout time.Duration, threads int) (models.Tar
 	)
 	defer cancel()
 	// Resolve target.
-	domain := httpx.ConvertHost2Domain(host)
+	domain, _ := httpx.ExtractDomain(host)
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, domain)
 	if err != nil {
-		return result, fmt.Errorf("DNS resolution failed for %s: %w",domain, err)
+		return result, fmt.Errorf("DNS resolution failed for %s: %w", domain, err)
 	}
 	result.IP = ips[0].IP
 	// =>iterate services

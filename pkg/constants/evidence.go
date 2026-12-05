@@ -21,4 +21,9 @@ const (
 	OSVersionEvidence           EvidenceType = "os_version"
 	MysqlAuthPluginEvidence     EvidenceType = "mysql_auth_plugin"
 	ServiceOptionsEvidence      EvidenceType = "service_options"
+	DNSNSRecordsEvidence        EvidenceType = "ns_records"
+	DNSMXRecordsEvidence        EvidenceType = "mx_records"
+	DNSTXTRecordsEvidence       EvidenceType = "txt_records"
+	DNSSRVRecordsEvidence       EvidenceType = "srv_records"
+	SubdomainsEvidence          EvidenceType = "subdomains"
 )

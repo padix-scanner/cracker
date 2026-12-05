@@ -14,7 +14,7 @@ type RunnerConfig struct {
 
 	HostCheckThreads    int // 0 = use package defaults
 	ServiceCheckThreads int // 0 = use package defaults
-	Timeout             time.Duration
+	DiscoveryTimeout    time.Duration
 }
 
 var SupportedMitreAttackTechniques []constants.MitreAttackTechnique = []constants.MitreAttackTechnique{

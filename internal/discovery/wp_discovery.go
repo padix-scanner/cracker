@@ -94,13 +94,13 @@ func probeWordPress(
 		score:     0,
 		evidences: map[C.EvidenceType]any{},
 	}
-	
+
 	UA := C.AppUserAgent
 	base, err := url.Parse(host)
 	if err != nil {
 		return result, fmt.Errorf("invalid assessment URL")
 	}
-	
+
 	// Follow same-site redirects once up front and use the origin the site
 	// really serves from. An unreachable target is an error, not "no findings".
 	origin, err := httpx.ResolveOrigin(ctx, base, timeout, UA)
@@ -208,7 +208,7 @@ func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context
 	// Default theme style.css (twentytwenty* / twenty*)
 	for _, theme := range []string{
 		"twentytwentyfour", "twentytwentythree", "twentytwentytwo",
-		"twentytwentyone", "twentytwenty", "twentyseventeen",
+		"twentytwentyone", "twentytwenty", "twentyseventeen", "inventor",
 	} {
 		orig.Path = "/wp-content/themes/" + theme + "/style.css"
 		resp, err := httpx.GetPage(ctx, client, orig, UA)
