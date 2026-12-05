@@ -14,5 +14,11 @@ const (
 	WpConfigUrlsEvidence        EvidenceType = "wp_config_urls"
 	FoundedUsersEvidence        EvidenceType = "founded_users"
 	HasHandshakeEvidence        EvidenceType = "handshake"
+	ProtocolVersionEvidence     EvidenceType = "protocol_version"
 	ServiceBannerEvidence       EvidenceType = "service_banner"
+	OSTypeEvidence              EvidenceType = "os_type"
+	OSNameEvidence              EvidenceType = "os_name"
+	OSVersionEvidence           EvidenceType = "os_version"
+	MysqlAuthPluginEvidence     EvidenceType = "mysql_auth_plugin"
+	ServiceOptionsEvidence      EvidenceType = "service_options"
 )
