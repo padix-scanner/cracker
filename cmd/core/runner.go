@@ -37,12 +37,23 @@ func Start(args []string) bool {
 	/*********************************/
 	// Service and technology discovery.
 	terminal.ColoredInfo("Target Services Discovery...")
-	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout, config.OnlyDiscovery)
+	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout, config.OnlyDiscovery, config.realtimeReport)
 	if err != nil {
 		terminal.ColoredError("Discovery failed:", err)
 		return false
 	}
-	discovery.PrintTargets(discoveryResult)
+	if config.realtimeReport {
+		terminal.ColoredInfo(fmt.Sprintf(
+			"Generated discovery Results for %d targets\n",
+			len(discoveryResult),
+		))
+
+		if len(discoveryResult) == 0 {
+			terminal.ColoredInfo("No targets discovered.\n")
+		}
+	} else {
+		discovery.PrintTargets(discoveryResult, config.inlineDisplay)
+	}
 	// =>service attack if selected
 
 	if config.MitreAttackTechnique != "" {
@@ -166,6 +177,12 @@ func parseProgramArgs(args []string) *RunnerConfig {
 
 	fs.BoolVar(&config.IgnoreInvalidTargets, "ignore-invalid-targets", false, "Ignore invalid Target IPs or domains")
 	fs.BoolVar(&config.IgnoreInvalidTargets, "i1", false, "Alias for --ignore-invalid-targets")
+
+	fs.BoolVar(&config.inlineDisplay, "inline", false, "show results as inline")
+	fs.BoolVar(&config.inlineDisplay, "ii", false, "Alias for --inline")
+
+	fs.BoolVar(&config.realtimeReport, "realtime", false, "show discovery results as realtime")
+	fs.BoolVar(&config.realtimeReport, "rt", false, "Alias for --realtime")
 
 	fs.DurationVar(&config.DiscoveryTimeout, "discovery-timeout", 2*time.Minute, "discovery timeout")
 	fs.DurationVar(&config.DiscoveryTimeout, "t1", 2*time.Minute, "Alias for --discovery-timeout")

@@ -24,7 +24,7 @@ const (
 	DefaultServiceCheckThreads = 2
 )
 
-func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int, timeout time.Duration, onlyDiscovery []string) ([]models.TargetDiscoveryResult, error) {
+func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int, timeout time.Duration, onlyDiscovery []string, isRealtimeReport bool) ([]models.TargetDiscoveryResult, error) {
 	var results []models.TargetDiscoveryResult
 	if hostCheckThreads <= 0 {
 		hostCheckThreads = DefaultHostCheckThreads
@@ -35,7 +35,6 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 	if timeout <= 0 {
 		timeout = 2 * time.Minute
 	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	if len(onlyDiscovery) > 0 {
@@ -96,6 +95,9 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 			}
 
 			found.Host = targetHost
+			if isRealtimeReport {
+				PrintOneTarget(found, true)
+			}
 			mu.Lock()
 			results = append(results, found)
 			mu.Unlock()

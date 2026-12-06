@@ -49,7 +49,8 @@ func printUsage() {
 	fmt.Println("  --mitre-technique,   -m   Target Mitre Attack Technique that must executed")
 	fmt.Println("  --discovery-timeout,   -t1   Discovery timeout (default: 2m)")
 	fmt.Println("  --only-discovery,   -d   Just apply these discoveries (default: *)")
-	
+	fmt.Println("  --inline,   -ii   show results as inline (default: false)")
+	fmt.Println("  --realtime,   -rt   show discovery results as realtime (default: false)")
 
 	fmt.Println()
 	fmt.Println("Examples:")
