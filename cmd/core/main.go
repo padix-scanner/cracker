@@ -48,6 +48,8 @@ func printUsage() {
 	fmt.Println("  --ignore-invalid-targets,   -i1   Ignore invalid Target IPs or domains")
 	fmt.Println("  --mitre-technique,   -m   Target Mitre Attack Technique that must executed")
 	fmt.Println("  --discovery-timeout,   -t1   Discovery timeout (default: 2m)")
+	fmt.Println("  --only-discovery,   -d   Just apply these discoveries (default: *)")
+	
 
 	fmt.Println()
 	fmt.Println("Examples:")

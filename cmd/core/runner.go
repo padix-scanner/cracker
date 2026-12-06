@@ -35,7 +35,7 @@ func Start(args []string) bool {
 	/*********************************/
 	// Service and technology discovery.
 	terminal.ColoredInfo("Target Services Discovery...")
-	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout)
+	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout, config.OnlyDiscovery)
 	if err != nil {
 		terminal.ColoredError("Discovery failed:", err)
 		return false
@@ -126,6 +126,10 @@ func parseProgramArgs(args []string) *RunnerConfig {
 	fs.StringVar(&config.List, "list", "", "Target IPs or domains list")
 	fs.StringVar(&config.List, "l3", "", "Alias for --list")
 
+	var onlyDiscovery string
+	fs.StringVar(&onlyDiscovery, "only-discovery", "*", "Just apply these discoveries")
+	fs.StringVar(&onlyDiscovery, "d", "*", "Alias for --only-discovery")
+
 	fs.BoolVar(&config.IgnoreInvalidTargets, "ignore-invalid-targets", false, "Ignore invalid Target IPs or domains")
 	fs.BoolVar(&config.IgnoreInvalidTargets, "i1", false, "Alias for --ignore-invalid-targets")
 
@@ -152,6 +156,14 @@ func parseProgramArgs(args []string) *RunnerConfig {
 		}
 		if !valid {
 			terminal.ColoredWarn("invalid MitreAttackTechnique. supported techniques: ", SupportedMitreAttackTechniques)
+		}
+	}
+	// =>set only discovery
+	if onlyDiscovery != "*" {
+		config.OnlyDiscovery = strings.Split(onlyDiscovery, ",")
+		for _, d := range config.OnlyDiscovery {
+			d = strings.TrimSpace(d)
+			d = strings.ToLower(d)
 		}
 	}
 

@@ -11,6 +11,7 @@ type RunnerConfig struct {
 	List                 string
 	IgnoreInvalidTargets bool
 	MitreAttackTechnique constants.MitreAttackTechnique
+	OnlyDiscovery        []string
 
 	HostCheckThreads    int // 0 = use package defaults
 	ServiceCheckThreads int // 0 = use package defaults

@@ -7,6 +7,8 @@ import (
 	"padix_cracker/internal/lib/httpx"
 	"padix_cracker/internal/terminal"
 	"padix_cracker/pkg/models"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -17,7 +19,7 @@ const (
 	DefaultServiceCheckThreads = 2
 )
 
-func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int, timeout time.Duration) ([]models.TargetDiscoveryResult, error) {
+func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int, timeout time.Duration, onlyDiscovery []string) ([]models.TargetDiscoveryResult, error) {
 	var results []models.TargetDiscoveryResult
 	if hostCheckThreads <= 0 {
 		hostCheckThreads = DefaultHostCheckThreads
@@ -29,6 +31,13 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 		timeout = 2 * time.Minute
 	}
 
+	if len(onlyDiscovery) > 0 {
+		terminal.ColoredInfo(fmt.Sprintf("Applying just '%s' discoveries...", strings.Join(onlyDiscovery, ",")))
+	} else {
+		terminal.ColoredInfo(fmt.Sprintf("Applying %d discoveries (All)...", len(ServiceDiscoveryRegistry)))
+
+	}
+
 	// =>iterate hosts
 	sem := make(chan struct{}, hostCheckThreads)
 	var wg sync.WaitGroup
@@ -36,17 +45,17 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 		// fmt.Println("nnnn", host)
 		wg.Add(1)
 		sem <- struct{}{}
-		go func(targetHost string, timeout time.Duration, serviceCheckThreads int) {
+		go func(targetHost string, timeout time.Duration, serviceCheckThreads int, onlyDiscovery []string) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			found, err := discoverTarget(targetHost, timeout, serviceCheckThreads)
+			found, err := discoverTarget(targetHost, timeout, serviceCheckThreads, onlyDiscovery)
 			if err != nil {
 				terminal.ColoredError("error in discover target ", targetHost, " : ", err)
 			} else {
 				found.Host = targetHost
 				results = append(results, found)
 			}
-		}(host.Host, timeout, serviceCheckThreads)
+		}(host.Host, timeout, serviceCheckThreads, onlyDiscovery)
 	}
 	wg.Wait()
 
@@ -56,7 +65,7 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 /*************************************************/
 /*************************************************/
 /*************************************************/
-func discoverTarget(host string, timeout time.Duration, threads int) (models.TargetDiscoveryResult, error) {
+func discoverTarget(host string, timeout time.Duration, threads int, onlyDiscovery []string) (models.TargetDiscoveryResult, error) {
 	var result models.TargetDiscoveryResult = models.TargetDiscoveryResult{
 		Result: []models.DiscoveryItem{},
 	}
@@ -77,6 +86,11 @@ func discoverTarget(host string, timeout time.Duration, threads int) (models.Tar
 	var wg sync.WaitGroup
 
 	for _, discovery := range ServiceDiscoveryRegistry {
+		// =>check if filter with only discovery
+		if len(onlyDiscovery) > 0 && !slices.Contains(onlyDiscovery, strings.ToLower(string(discovery.Name()))) {
+			continue
+		}
+
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(dcv ServiceDiscovery) {

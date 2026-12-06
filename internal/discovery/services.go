@@ -24,5 +24,6 @@ func init() {
 	Register(MysqlDiscovery{})
 	Register(DNSDiscovery{})
 	Register(FTPDiscovery{})
+	Register(RTSPDiscovery{})
 	// TODO: others
 }

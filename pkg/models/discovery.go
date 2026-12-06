@@ -22,6 +22,7 @@ const (
 	MysqlDiscovery     DiscoveryName = "MySql"
 	DNSDiscoveryName   DiscoveryName = "DNS"
 	FtpDiscovery       DiscoveryName = "FTP"
+	RTSPDiscovery      DiscoveryName = "RTSP"
 	// RedisDiscovery     DiscoveryName = "Redis"
 	// RdpDiscovery       DiscoveryName = "RDP"
 )
