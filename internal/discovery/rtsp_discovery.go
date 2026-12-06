@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/textproto"
+	useragent "padix_cracker/internal/lib/user_agent"
 	C "padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"strconv"
@@ -13,6 +15,19 @@ import (
 	"time"
 )
 
+type rtspEndpoint struct {
+	path   string
+	status int
+	server string
+}
+type rtspResponse struct {
+	StatusCode  int
+	Status      string
+	Server      string
+	Public      string
+	ContentType string
+	Body        string
+}
 type RTSPDiscovery struct{}
 
 func (RTSPDiscovery) Name() models.DiscoveryName {
@@ -24,12 +39,112 @@ func (RTSPDiscovery) Type() models.DiscoveryType {
 }
 
 var commonRTSPPorts = []int{
-	554,
-	8554,
-	10554,
+	554,  //56.06%
+	555,  //2.52%
+	8554, //1.32%
+	556,  //1.27%
+	5445, //0.79%
+	5554, //0.73%
 }
 
-func (RTSPDiscovery) Discover(
+var commonRTSPPaths = []string{
+	// Generic
+	"/",
+	"/live",
+	"/stream",
+	"/stream1",
+	"/stream2",
+	"/live.sdp",
+	"/live1.sdp",
+	"/live2.sdp",
+
+	// Hikvision
+	"/Streaming/Channels/101",
+	"/Streaming/Channels/102",
+	"/h264/ch1/main/av_stream",
+	"/h264/ch1/sub/av_stream",
+
+	// Dahua / Amcrest
+	"/cam/realmonitor?channel=1&subtype=0",
+	"/cam/realmonitor?channel=1&subtype=1",
+
+	// Xiongmai / XMeye
+	"/user=admin&password=&channel=1&stream=0.sdp?real_stream",
+	"/user=admin&password=&channel=1&stream=1.sdp?real_stream",
+
+	// Uniview
+	"/unicast/c1/s0/live",
+	"/unicast/c1/s1/live",
+	"/media/video1",
+	"/media/video2",
+
+	// Axis
+	"/axis-media/media.amp",
+
+	// Hanwha / Samsung
+	"/profile2/media.smp",
+	"/profile3/media.smp",
+
+	// Reolink
+	"/h264Preview_01_main",
+	"/h264Preview_01_sub",
+	"/h265Preview_01_main",
+	"/Preview_01_main",
+
+	// TP-Link
+	"/stream1",
+	"/stream2",
+
+	// Foscam
+	"/videoMain",
+	"/videoSub",
+
+	// Bosch
+	"/?inst=1",
+	"/?inst=2",
+	"/rtsp_tunnel",
+
+	// TVT
+	"/chID=1&streamType=main&linkType=tcp",
+	"/chID=1&streamType=sub&linkType=tcp",
+
+	// Lorex / Swann
+	"/ch01/0",
+	"/ch01/1",
+
+	// Avigilon
+	"/defaultPrimary?streamType=u",
+	"/defaultSecondary?streamType=u",
+
+	// Panasonic / i-PRO
+	"/MediaInput/h264/stream_1",
+	"/MediaInput/h264/stream_2",
+
+	// Sony
+	"/media/video1",
+	"/media/video2",
+
+	// Mobotix
+	"/mobotix.h264",
+	"/stream0/mobotix.mjpeg",
+
+	// Grandstream
+	"/0",
+	"/4",
+
+	// Milesight
+	"/main",
+	"/sub",
+
+	// D-Link
+	"/live1.sdp",
+	"/live2.sdp",
+
+	// Eufy / Wyze
+	"/live0",
+}
+
+func (r RTSPDiscovery) Discover(
 	ctx context.Context,
 	host string,
 	ip net.IP,
@@ -61,7 +176,7 @@ func (RTSPDiscovery) Discover(
 			continue
 		}
 
-		item, detected := probeRTSP(conn, port, timeout)
+		item, detected := r.probeRTSP(conn, port, timeout)
 		conn.Close()
 
 		if detected {
@@ -73,7 +188,7 @@ func (RTSPDiscovery) Discover(
 	return result, nil
 }
 
-func probeRTSP(
+func (r RTSPDiscovery) probeRTSP(
 	conn net.Conn,
 	port int,
 	timeout time.Duration,
@@ -99,48 +214,44 @@ func probeRTSP(
 		return models.DiscoveryItem{}, false
 	}
 
-	evidences["rtsp_options_status"] = optionsResponse.StatusCode
-
 	if optionsResponse.Server != "" {
 		evidences["server"] = optionsResponse.Server
 	}
 
 	if optionsResponse.Public != "" {
-		evidences["supported_methods"] = optionsResponse.Public
+		evidences[C.RTSPSupportedMethodsEvidence] = optionsResponse.Public
 	}
 
 	confidence := "High"
-
-	// Try to identify an actual RTSP media endpoint.
-	describeResponse, err := sendRTSPRequest(
-		conn,
-		"DESCRIBE",
-		"rtsp://"+net.JoinHostPort(conn.RemoteAddr().String(), strconv.Itoa(port))+"/",
-		2,
-	)
-
-	if err == nil {
-		evidences["rtsp_describe_status"] = describeResponse.StatusCode
-
-		if describeResponse.ContentType != "" {
-			evidences["content_type"] = describeResponse.ContentType
-		}
-
-		if describeResponse.StatusCode == 200 {
-			confidence = "High"
-
-			if describeResponse.Body != "" {
-				evidences["sdp"] = describeResponse.Body
-			}
-		}
-	} else {
+	product := "RTSP Server"
+	rtsp_endpoints, err := r.findRTSPEndpoints(conn,
+		port, timeout)
+	if err != nil || len(rtsp_endpoints) == 0 {
 		confidence = "Medium"
 	}
+	if err == nil {
+		evidences[C.RTSPTotalEndpointsFoundEvidence] = len(rtsp_endpoints)
+		var openEndpoints []string = []string{}
+		var needAuthEndpoints []string = []string{}
+		for _, endpoint := range rtsp_endpoints {
+			if endpoint.server != "" {
+				product = endpoint.server
+			}
 
-	product := "RTSP Server"
+			switch endpoint.status {
+			case 200, 201, 202:
+				openEndpoints = append(openEndpoints, endpoint.path)
 
-	if optionsResponse.Server != "" {
-		product = optionsResponse.Server
+			case 401, 403:
+				needAuthEndpoints = append(needAuthEndpoints, endpoint.path)
+			}
+		}
+		if len(openEndpoints) > 0 {
+			evidences[C.RTSPOpenEndpointsEvidence] = strings.Join(openEndpoints, ",")
+		}
+		if len(needAuthEndpoints) > 0 {
+			evidences[C.RTSPNeedAuthEndpointsEvidence] = strings.Join(needAuthEndpoints, ",")
+		}
 	}
 
 	return models.DiscoveryItem{
@@ -155,13 +266,60 @@ func probeRTSP(
 	}, true
 }
 
-type rtspResponse struct {
-	StatusCode  int
-	Status      string
-	Server      string
-	Public      string
-	ContentType string
-	Body        string
+func (r RTSPDiscovery) findRTSPEndpoints(
+	conn net.Conn,
+	port int,
+	timeout time.Duration,
+) ([]rtspEndpoint, error) {
+	endpoints := make([]rtspEndpoint, 0)
+
+	host, _, err := net.SplitHostPort(conn.RemoteAddr().String())
+	if err != nil {
+		return endpoints, err
+	}
+
+	baseURL := "rtsp://" + net.JoinHostPort(host, strconv.Itoa(port))
+
+	cseq := 2
+
+	// Avoid spending the entire scan timeout on one endpoint.
+	requestTimeout := 750 * time.Millisecond
+	if timeout > 0 && timeout < requestTimeout {
+		requestTimeout = timeout
+	}
+
+	for _, path := range commonRTSPPaths {
+		uri := baseURL + path
+
+		if err := conn.SetDeadline(time.Now().Add(requestTimeout)); err != nil {
+			return endpoints, err
+		}
+
+		response, err := sendRTSPRequest(
+			conn,
+			"DESCRIBE",
+			uri,
+			cseq,
+		)
+		cseq++
+
+		if err != nil {
+			// A timeout or connection failure makes further requests
+			// on this connection unreliable.
+			break
+		}
+		// fmt.Println(response)
+		switch response.StatusCode {
+		case 200, 401, 403:
+			endpoints = append(endpoints, rtspEndpoint{
+				path:   path,
+				status: response.StatusCode,
+				server: response.Server,
+			})
+		}
+	}
+
+	return endpoints, nil
 }
 
 func sendRTSPRequest(
@@ -171,10 +329,11 @@ func sendRTSPRequest(
 	cseq int,
 ) (*rtspResponse, error) {
 	request := fmt.Sprintf(
-		"%s %s RTSP/1.0\r\nCSeq: %d\r\nUser-Agent: PADIX-Scanner/1.0\r\nAccept: application/sdp\r\n\r\n",
+		"%s %s RTSP/1.0\r\nCSeq: %d\r\nUser-Agent: %s\r\nAccept: application/sdp\r\n\r\n",
 		method,
 		uri,
 		cseq,
+		useragent.RandomUserAgent(),
 	)
 
 	if _, err := conn.Write([]byte(request)); err != nil {
@@ -216,7 +375,7 @@ func sendRTSPRequest(
 		n, err := strconv.Atoi(length)
 		if err == nil && n > 0 && n <= 1024*1024 {
 			body := make([]byte, n)
-			if _, err := reader.Read(body); err == nil {
+			if _, err := io.ReadFull(reader, body); err == nil {
 				response.Body = string(body)
 			}
 		}

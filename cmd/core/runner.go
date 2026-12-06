@@ -9,6 +9,8 @@ import (
 	"os"
 	"padix_cracker/internal/attack"
 	"padix_cracker/internal/discovery"
+	"padix_cracker/internal/lib/file"
+	"padix_cracker/internal/lib/httpx"
 	"padix_cracker/internal/terminal"
 	"padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
@@ -105,7 +107,39 @@ func readyHostsListAndValidate(config *RunnerConfig) ([]models.ScanTarget, error
 		}
 	}
 
-	//TODO:list
+	if config.List != "" {
+		ipOrDomains, err := file.ReadLines(config.List, true)
+		if err != nil {
+			return hosts, fmt.Errorf("error in load list file: %s", err)
+		}
+		// =>append range if exist
+		expanded := make([]string, 0, len(ipOrDomains))
+		for _, id := range ipOrDomains {
+			if !httpx.IsIPRange(id) {
+				expanded = append(expanded, id)
+				continue
+			}
+			ips, err := parseRange(id)
+			if err != nil {
+				if !config.IgnoreInvalidTargets {
+					return hosts, err
+				}
+				continue
+			}
+			expanded = append(expanded, ips...)
+		}
+		ipOrDomains = expanded
+		// =>iterate on final list
+		for _, id := range ipOrDomains {
+			id = normalizeTarget(id)
+			err := validateTarget(id)
+			if err != nil && !config.IgnoreInvalidTargets {
+				return hosts, err
+			}
+			hosts = append(hosts, models.ScanTarget{Host: id, IP: net.ParseIP(id)})
+
+		}
+	}
 
 	return hosts, nil
 }
@@ -123,7 +157,7 @@ func parseProgramArgs(args []string) *RunnerConfig {
 	fs.StringVar(&config.Range, "range", "", "Target IP range")
 	fs.StringVar(&config.Range, "l2", "", "Alias for --range")
 
-	fs.StringVar(&config.List, "list", "", "Target IPs or domains list")
+	fs.StringVar(&config.List, "list", "", "Target IPs or domains list as a file")
 	fs.StringVar(&config.List, "l3", "", "Alias for --list")
 
 	var onlyDiscovery string
@@ -209,6 +243,9 @@ func parseRange(str string) ([]string, error) {
 	str = strings.TrimSpace(str)
 	if str == "" {
 		return nil, nil
+	}
+	if !httpx.IsIPRange(str) {
+		return nil, fmt.Errorf("invalid ip range")
 	}
 	parts := strings.SplitN(str, "-", 2)
 	startStr, endStr := parts[0], parts[1]

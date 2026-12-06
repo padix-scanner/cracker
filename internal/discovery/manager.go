@@ -10,6 +10,7 @@ import (
 	"padix_cracker/internal/lib/httpx"
 	"padix_cracker/internal/terminal"
 	"padix_cracker/pkg/models"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -17,8 +18,9 @@ import (
 )
 
 // DefaultHostCheckThreads is the number of services probed concurrently.
+var DefaultHostCheckThreads = runtime.NumCPU()
+
 const (
-	DefaultHostCheckThreads    = 2
 	DefaultServiceCheckThreads = 2
 )
 

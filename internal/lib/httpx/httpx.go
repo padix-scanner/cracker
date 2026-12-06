@@ -275,14 +275,6 @@ func ExtractDomain(raw string) (string, error) {
 	return host, nil
 }
 
-func IsIP(host string) bool {
-	checkIp := net.ParseIP(host)
-	if checkIp != nil && len(checkIp) > 0 {
-		return true
-	}
-	return false
-}
-
 /*************************************************/
 /*************************************************/
 /*************************************************/
