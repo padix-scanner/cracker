@@ -268,11 +268,19 @@ func ExtractDomain(raw string) (string, error) {
 	}
 	host = strings.TrimPrefix(host, "www.")
 	// =>check if ip
-	checkIp := net.ParseIP(host)
-	if checkIp != nil && len(checkIp) > 0 {
+	checkIp := IsIP(host)
+	if checkIp {
 		return "", fmt.Errorf("IP format")
 	}
 	return host, nil
+}
+
+func IsIP(host string) bool {
+	checkIp := net.ParseIP(host)
+	if checkIp != nil && len(checkIp) > 0 {
+		return true
+	}
+	return false
 }
 
 /*************************************************/

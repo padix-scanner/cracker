@@ -2,8 +2,11 @@ package discovery
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
+	"os"
+	"os/signal"
 	"padix_cracker/internal/lib/httpx"
 	"padix_cracker/internal/terminal"
 	"padix_cracker/pkg/models"
@@ -31,6 +34,8 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 		timeout = 2 * time.Minute
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 	if len(onlyDiscovery) > 0 {
 		terminal.ColoredInfo(fmt.Sprintf("Applying just '%s' discoveries...", strings.Join(onlyDiscovery, ",")))
 	} else {
@@ -41,23 +46,80 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 	// =>iterate hosts
 	sem := make(chan struct{}, hostCheckThreads)
 	var wg sync.WaitGroup
+	var mu sync.Mutex
+	interrupted := false
+
 	for _, host := range targets {
+		// Stop scheduling new targets on Ctrl+C.
+		if ctx.Err() != nil {
+			interrupted = true
+			break
+		}
+		select {
+		case <-ctx.Done():
+			interrupted = true
+		case sem <- struct{}{}:
+		}
+
+		if interrupted {
+			break
+		}
+
 		// fmt.Println("nnnn", host)
 		wg.Add(1)
-		sem <- struct{}{}
-		go func(targetHost string, timeout time.Duration, serviceCheckThreads int, onlyDiscovery []string) {
+
+		go func(targetHost string) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			found, err := discoverTarget(targetHost, timeout, serviceCheckThreads, onlyDiscovery)
-			if err != nil {
-				terminal.ColoredError("error in discover target ", targetHost, " : ", err)
-			} else {
-				found.Host = targetHost
-				results = append(results, found)
+			if ctx.Err() != nil {
+				return
 			}
-		}(host.Host, timeout, serviceCheckThreads, onlyDiscovery)
+			found, err := discoverTarget(
+				targetHost,
+				timeout,
+				serviceCheckThreads,
+				onlyDiscovery,
+			)
+
+			if err != nil {
+				if !errors.Is(err, context.Canceled) {
+					terminal.ColoredError(
+						"error in discover target ",
+						targetHost,
+						" : ",
+						err,
+					)
+				}
+				return
+			}
+
+			found.Host = targetHost
+			mu.Lock()
+			results = append(results, found)
+			mu.Unlock()
+		}(host.Host)
 	}
-	wg.Wait()
+	done := make(chan struct{})
+
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		// All workers completed normally.
+
+	case <-ctx.Done():
+		terminal.ColoredWarn("\nInterrupt received. Waiting for running workers to finish...")
+		<-done
+	}
+	if ctx.Err() != nil {
+		terminal.ColoredInfo(fmt.Sprintf(
+			"\nScan interrupted by user. Completed %d targets.\n",
+			len(results),
+		))
+	}
 
 	return results, nil
 }
@@ -75,12 +137,16 @@ func discoverTarget(host string, timeout time.Duration, threads int, onlyDiscove
 	)
 	defer cancel()
 	// Resolve target.
-	domain, _ := httpx.ExtractDomain(host)
-	ips, err := net.DefaultResolver.LookupIPAddr(ctx, domain)
-	if err != nil {
-		return result, fmt.Errorf("DNS resolution failed for %s: %w", domain, err)
+	if httpx.IsIP(host) {
+		result.IP = net.ParseIP(host)
+	} else {
+		domain, _ := httpx.ExtractDomain(host)
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, domain)
+		if err != nil {
+			return result, fmt.Errorf("DNS resolution failed for %s: %w", domain, err)
+		}
+		result.IP = ips[0].IP
 	}
-	result.IP = ips[0].IP
 	// =>iterate services
 	sem := make(chan struct{}, threads)
 	var wg sync.WaitGroup
