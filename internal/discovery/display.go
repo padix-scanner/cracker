@@ -33,7 +33,7 @@ func PrintTargets(results []models.TargetDiscoveryResult, inline bool) {
 
 	for i, target := range results {
 		host := target.Host
-		if target.IP != nil {
+		if target.IP != nil && host != target.IP.String() {
 			host = fmt.Sprintf("%s [%s]", host, target.IP.String())
 		}
 		if len(target.Result) == 0 && inline {
@@ -68,7 +68,7 @@ func PrintOneTarget(result models.TargetDiscoveryResult, inline bool) {
 	}
 
 	host := result.Host
-	if result.IP != nil {
+	if result.IP != nil && host != result.IP.String() {
 		host = fmt.Sprintf("%s [%s]", host, result.IP.String())
 	}
 
@@ -138,7 +138,7 @@ func PrintTargetResults(results []models.DiscoveryItem, inline bool) {
 		if len(item.Evidences) > 0 {
 			fmt.Println()
 			terminal.ColoredInfo("    Evidences:\n")
-			printEvidence(item.Evidences, 3)
+			printEvidences(item.Evidences, 3)
 		}
 	}
 }
@@ -183,17 +183,28 @@ func printInlineResult(item models.DiscoveryItem) {
 	// Keep evidence readable instead of forcing large JSON
 	// structures into the inline record.
 	if len(item.Evidences) > 0 {
-		terminal.ColoredInfo("    Evidences:\n")
-		printEvidence(item.Evidences, 3)
+		keys := make([]constants.EvidenceType, 0, len(item.Evidences))
+		for key := range item.Evidences {
+			keys = append(keys, key)
+		}
+		slices.Sort(keys)
+
+		for _, key := range keys {
+			value := item.Evidences[key]
+			printEvidence(key, value, 0, true)
+			fmt.Println()
+		}
 	}
 }
 
 func printInlineField(label, value string) {
-	terminal.ColoredPrintf(
-		terminal.BrightCyan,
-		"%s:",
-		label,
-	)
+	if len(label) > 0 {
+		terminal.ColoredPrintf(
+			terminal.BrightCyan,
+			"%s:",
+			label,
+		)
+	}
 
 	terminal.ColoredPrintf(
 		terminal.BrightWhite,
@@ -213,7 +224,7 @@ func printField(label, value string) {
 	fmt.Printf("%s\n", value)
 }
 
-func printEvidence(evidences map[constants.EvidenceType]any, indent int) {
+func printEvidences(evidences map[constants.EvidenceType]any, indent int) {
 	if len(evidences) == 0 {
 		return
 	}
@@ -224,40 +235,57 @@ func printEvidence(evidences map[constants.EvidenceType]any, indent int) {
 	}
 	slices.Sort(keys)
 
-	prefix := strings.Repeat(" ", indent)
-
 	for _, key := range keys {
 		value := evidences[key]
+		printEvidence(key, value, indent, false)
 
-		switch v := value.(type) {
-		case map[constants.EvidenceType]any:
-			fmt.Printf("%s%s:\n", prefix, key)
-			printEvidence(v, indent+4)
-
-		case []any:
-			fmt.Printf("%s%s:\n", prefix, key)
-			for i, item := range v {
-				fmt.Printf("%s  - ", prefix)
-				printEvidenceValue(item, indent+4)
-				if i < len(v)-1 {
-					fmt.Println()
-				}
-			}
-			fmt.Println()
-
-		default:
-			fmt.Printf("%s%-20s : ", prefix, key)
-			printEvidenceValue(value, indent)
-			fmt.Println()
-		}
 	}
+}
+
+func printEvidence(key constants.EvidenceType, value any, indent int, inline bool) {
+	prefix := strings.Repeat(" ", indent)
+	if inline {
+		// ev:= fmt.Sprintf("%s%s: ", prefix, key)
+		// for i, item := range v {
+		// 	fmt.Sprintf("%s  - ", prefix)
+		// 	printEvidenceValue(item, indent+4)
+
+		// }
+		printInlineField("Evidence", string(key))
+		printInlineField("", value.(string))
+		return
+	}
+
+	switch v := value.(type) {
+	case map[constants.EvidenceType]any:
+		fmt.Printf("%s%s:\n", prefix, key)
+		printEvidences(v, indent+4)
+
+	case []any:
+		fmt.Printf("%s%s:\n", prefix, key)
+		for i, item := range v {
+			fmt.Printf("%s  - ", prefix)
+			printEvidenceValue(item, indent+4)
+			if i < len(v)-1 {
+				fmt.Println()
+			}
+		}
+
+		fmt.Println()
+
+	default:
+		fmt.Printf("%s%-20s : ", prefix, key)
+		printEvidenceValue(value, indent)
+		fmt.Println()
+	}
+
 }
 
 func printEvidenceValue(value any, indent int) {
 	switch v := value.(type) {
 	case map[constants.EvidenceType]any:
 		fmt.Println()
-		printEvidence(v, indent+2)
+		printEvidences(v, indent+2)
 
 	case []any:
 		fmt.Println()

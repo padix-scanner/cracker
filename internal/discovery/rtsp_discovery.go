@@ -53,76 +53,58 @@ var commonRTSPPaths = []string{
 	"/live",
 	"/stream",
 	"/stream1",
-	"/stream2",
 	"/live.sdp",
 	"/live1.sdp",
-	"/live2.sdp",
 
 	// Hikvision
 	"/Streaming/Channels/101",
-	"/Streaming/Channels/102",
 	"/h264/ch1/main/av_stream",
-	"/h264/ch1/sub/av_stream",
 
 	// Dahua / Amcrest
 	"/cam/realmonitor?channel=1&subtype=0",
-	"/cam/realmonitor?channel=1&subtype=1",
 
 	// Xiongmai / XMeye
 	"/user=admin&password=&channel=1&stream=0.sdp?real_stream",
-	"/user=admin&password=&channel=1&stream=1.sdp?real_stream",
 
 	// Uniview
 	"/unicast/c1/s0/live",
-	"/unicast/c1/s1/live",
 	"/media/video1",
-	"/media/video2",
 
 	// Axis
 	"/axis-media/media.amp",
 
 	// Hanwha / Samsung
 	"/profile2/media.smp",
-	"/profile3/media.smp",
 
 	// Reolink
 	"/h264Preview_01_main",
-	"/h264Preview_01_sub",
 	"/h265Preview_01_main",
 	"/Preview_01_main",
 
 	// TP-Link
 	"/stream1",
-	"/stream2",
 
 	// Foscam
 	"/videoMain",
-	"/videoSub",
 
 	// Bosch
 	"/?inst=1",
-	"/?inst=2",
 	"/rtsp_tunnel",
 
 	// TVT
 	"/chID=1&streamType=main&linkType=tcp",
-	"/chID=1&streamType=sub&linkType=tcp",
 
 	// Lorex / Swann
 	"/ch01/0",
-	"/ch01/1",
 
 	// Avigilon
 	"/defaultPrimary?streamType=u",
-	"/defaultSecondary?streamType=u",
 
 	// Panasonic / i-PRO
 	"/MediaInput/h264/stream_1",
-	"/MediaInput/h264/stream_2",
 
 	// Sony
 	"/media/video1",
-	"/media/video2",
 
 	// Mobotix
 	"/mobotix.h264",
@@ -130,15 +112,12 @@ var commonRTSPPaths = []string{
 
 	// Grandstream
 	"/0",
-	"/4",
 
 	// Milesight
 	"/main",
-	"/sub",
 
 	// D-Link
 	"/live1.sdp",
-	"/live2.sdp",
 
 	// Eufy / Wyze
 	"/live0",
