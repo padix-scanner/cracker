@@ -37,7 +37,7 @@ func Start(args []string) bool {
 	/*********************************/
 	// Service and technology discovery.
 	terminal.ColoredInfo("Target Services Discovery...")
-	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout, config.OnlyDiscovery, config.realtimeReport)
+	discoveryResult, err := discovery.Run(hosts, config.HostCheckThreads, config.ServiceCheckThreads, config.DiscoveryTimeout, config.OnlyDiscovery, config.realtimeReport, config.inlineDisplay)
 	if err != nil {
 		terminal.ColoredError("Discovery failed:", err)
 		return false

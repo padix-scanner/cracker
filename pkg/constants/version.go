@@ -1,6 +1,6 @@
 package constants
 
-const AppVersion = "0.2.7"
+const AppVersion = "0.2.8"
 const AppName = "Padix"
 
 const AppCommandName = "padixcracker"

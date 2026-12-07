@@ -191,7 +191,7 @@ func printInlineResult(item models.DiscoveryItem) {
 
 		for _, key := range keys {
 			value := item.Evidences[key]
-			printEvidence(key, value, 0, true)
+			printEvidence(key, value, 2, true)
 			fmt.Println()
 		}
 	}
@@ -238,6 +238,7 @@ func printEvidences(evidences map[constants.EvidenceType]any, indent int) {
 	for _, key := range keys {
 		value := evidences[key]
 		printEvidence(key, value, indent, false)
+		fmt.Println()
 
 	}
 }
@@ -245,14 +246,9 @@ func printEvidences(evidences map[constants.EvidenceType]any, indent int) {
 func printEvidence(key constants.EvidenceType, value any, indent int, inline bool) {
 	prefix := strings.Repeat(" ", indent)
 	if inline {
-		// ev:= fmt.Sprintf("%s%s: ", prefix, key)
-		// for i, item := range v {
-		// 	fmt.Sprintf("%s  - ", prefix)
-		// 	printEvidenceValue(item, indent+4)
-
-		// }
+		fmt.Print(prefix)
 		printInlineField("Evidence", string(key))
-		printInlineField("", value.(string))
+		printInlineField("", fmt.Sprintf("%v", value))
 		return
 	}
 
