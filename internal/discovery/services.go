@@ -20,6 +20,7 @@ func Register(c ServiceDiscovery) {
 }
 
 func init() {
+	Register(WAFDiscovery{})
 	Register(WordPressDiscovery{})
 	Register(MysqlDiscovery{})
 	Register(DNSDiscovery{})

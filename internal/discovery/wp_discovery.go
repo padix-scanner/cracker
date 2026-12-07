@@ -158,10 +158,11 @@ func Detect(body string, ctx context.Context, client *http.Client, url *url.URL)
 func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context.Context) (string, map[C.EvidenceType]any) {
 	orig := u.Clone()
 	UA := C.AppUserAgent
+	var version string
 	var verEvidences map[C.EvidenceType]any = map[C.EvidenceType]any{}
 	// Generator meta is the cleanest source.
 	if v, _ := ExtractVersion(homeBody); v != "" {
-		return v, verEvidences
+		version = v
 	}
 
 	// readme.html
@@ -171,26 +172,24 @@ func detectVersion(homeBody string, client *http.Client, u *url.URL, ctx context
 	if err == nil && resp.Status == 200 {
 		if m := versionFromReadmeRE.FindStringSubmatch(resp.Body); len(m) > 1 {
 			verEvidences[C.HasREADMEEvidence] = true
-			return m[1], verEvidences
+			version = m[1]
 		}
 	}
 
 	// Default theme style.css (twentytwenty* / twenty*)
 	for _, theme := range []string{
 		"twentytwentyfour", "twentytwentythree", "twentytwentytwo",
-		"twentytwentyone", "twentytwenty", "twentyseventeen", "inventor",
+		"twentytwentyone", "twentytwenty", "twentyseventeen", "inventor", "edifice",
 	} {
 		orig.Path = "/wp-content/themes/" + theme + "/style.css"
 		resp, err := httpx.GetPage(ctx, client, orig, UA)
 		if err == nil && resp.Status == 200 {
 			if m := versionFromCSSRE.FindStringSubmatch(resp.Body); len(m) > 1 {
-				verEvidences[C.WpThemeEvidence] = theme
-
-				return m[1], verEvidences
+				verEvidences[C.WpThemeEvidence] = theme + "-" + m[1]
 			}
 		}
 	}
-	return "", verEvidences
+	return version, verEvidences
 }
 
 func enumerateUsersREST(ctx context.Context, client *http.Client, u *url.URL) []string {

@@ -26,7 +26,7 @@ func (d DNSDiscovery) Discover(ctx context.Context, host string, ip net.IP, time
 	var result []models.DiscoveryItem = []models.DiscoveryItem{}
 	domain, err := httpx.ExtractDomain(host)
 	if err != nil {
-		return result, err
+		return result, nil
 	}
 	workers := d.Workers
 	if workers <= 0 {

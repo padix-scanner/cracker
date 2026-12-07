@@ -21,8 +21,10 @@ const (
 	WordpressDiscovery DiscoveryName = "WordPress"
 	MysqlDiscovery     DiscoveryName = "MySql"
 	DNSDiscoveryName   DiscoveryName = "DNS"
-	FtpDiscovery       DiscoveryName = "FTP"
+	FTPDiscovery       DiscoveryName = "FTP"
 	RTSPDiscovery      DiscoveryName = "RTSP"
+	WAFDiscovery       DiscoveryName = "WAF"
+
 	// RedisDiscovery     DiscoveryName = "Redis"
 	// RdpDiscovery       DiscoveryName = "RDP"
 )

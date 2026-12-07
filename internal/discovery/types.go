@@ -6,10 +6,18 @@ import (
 )
 
 /*************RTSP Discovery*************/
-// vendorSignature defines a pattern to match against the response body
-type vendorSignature struct {
+// signal represents one piece of evidence found in the response.
+// weight determines priority when multiple signals fire for different vendors.
+type rtspCommonPort struct {
+	port  int
+	proto int // 1 tcp, 2 udp, 3 both
+}
+type rtspResponseSignal struct {
 	vendor  string
+	model   string // optional, filled if the pattern itself implies a model/family
+	weight  int    // higher = more authoritative
 	pattern *regexp.Regexp
+	label   string // human-readable description for MatchedOn
 }
 
 // CameraInfo holds detected vendor/firmware/model information
@@ -64,4 +72,12 @@ type wpProbeResult struct {
 	port       string
 	scheme     string
 	evidences  map[C.EvidenceType]any
+}
+
+/*************WAF Discovery*************/
+// Signature represents a single WAF detection signature.
+type WAFSignature struct {
+	Patterns         []string
+	VersionPatterns  []string
+	BypassTechniques []string
 }

@@ -15,7 +15,7 @@ import (
 type FTPDiscovery struct{}
 
 func (FTPDiscovery) Name() models.DiscoveryName {
-	return models.FtpDiscovery
+	return models.FTPDiscovery
 }
 
 func (FTPDiscovery) Type() models.DiscoveryType {
@@ -106,7 +106,7 @@ func (FTPDiscovery) Discover(
 
 	item := models.DiscoveryItem{
 		Type:       models.DiscoveryProtocolType,
-		Name:       models.FtpDiscovery,
+		Name:       models.FTPDiscovery,
 		Product:    product,
 		Version:    version,
 		Port:       port,

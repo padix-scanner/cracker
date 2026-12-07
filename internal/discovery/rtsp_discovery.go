@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -42,29 +43,74 @@ func (r RTSPDiscovery) Discover(
 	if ip != nil {
 		target = ip.String()
 	}
-
-	for _, port := range commonRTSPPorts {
+	var targetPort int
+	var targetProto string
+	var targetConn net.Conn
+	for _, p := range commonRTSPPorts {
 		if err := ctx.Err(); err != nil {
 			return result, err
 		}
 
-		address := net.JoinHostPort(target, strconv.Itoa(port))
+		address := net.JoinHostPort(target, strconv.Itoa(p.port))
+		var founded = false
 
-		conn, err := (&net.Dialer{
-			Timeout: timeout,
-		}).DialContext(ctx, "tcp", address)
+		if p.proto == 1 || p.proto == 3 {
+			conn, err := (&net.Dialer{
+				Timeout: timeout,
+			}).DialContext(ctx, "tcp", address)
+			// fmt.Println("aaaa",target, err, port)
+			if err == nil {
+				founded = true
+				targetProto = "tcp"
+				targetConn = conn
+			}
+		}
+		if !founded && (p.proto == 2 || p.proto == 3) {
+			conn, err := (&net.Dialer{
+				Timeout: timeout,
+			}).DialContext(ctx, "udp", address)
+			// fmt.Println("aaaa",target, err, port)
+			if err == nil {
+				// =>test has valid response
+				conn.SetDeadline(time.Now().Add(timeout))
 
-		if err != nil {
-			continue
+				response, probeErr := sendRTSPRequest(
+					conn,
+					"udp",
+					"OPTIONS",
+					"*",
+					1,
+				)
+
+				if probeErr == nil &&
+					response.StatusCode >= 100 &&
+					response.StatusCode < 400 {
+
+					founded = true
+					targetProto = "udp"
+					targetConn = conn
+				} else {
+					conn.Close()
+				}
+			}
 		}
 
-		item, detected := r.probeRTSP(conn, port, timeout)
-		conn.Close()
+		if !founded {
+			continue
+		}
+		targetPort = p.port
+		break
+
+	}
+	if targetPort > 0 {
+		fmt.Printf("rtsp detected on %s:%d %s protocol...\n", ip, targetPort, targetProto)
+		item, detected := r.probeRTSP(targetConn, targetPort, targetProto, timeout)
+		targetConn.Close()
 
 		if detected {
 			result = append(result, item)
-			break
 		}
+
 	}
 
 	return result, nil
@@ -73,6 +119,7 @@ func (r RTSPDiscovery) Discover(
 func (r RTSPDiscovery) probeRTSP(
 	conn net.Conn,
 	port int,
+	proto string,
 	timeout time.Duration,
 ) (models.DiscoveryItem, bool) {
 	if err := conn.SetDeadline(time.Now().Add(timeout)); err != nil {
@@ -83,6 +130,7 @@ func (r RTSPDiscovery) probeRTSP(
 
 	optionsResponse, err := sendRTSPRequest(
 		conn,
+		proto,
 		"OPTIONS",
 		"*",
 		1,
@@ -103,7 +151,7 @@ func (r RTSPDiscovery) probeRTSP(
 	confidence := "High"
 	product := "RTSP Server"
 	rtsp_endpoints, err := r.findRTSPEndpoints(conn,
-		port, timeout)
+		port, proto, timeout)
 	if err != nil || len(rtsp_endpoints) == 0 {
 		confidence = "Medium"
 	}
@@ -160,7 +208,7 @@ func (r RTSPDiscovery) probeRTSP(
 		Type:       models.DiscoveryProtocolType,
 		Name:       models.RTSPDiscovery,
 		Port:       strconv.Itoa(port),
-		Protocol:   "TCP",
+		Protocol:   strings.ToUpper(proto),
 		Product:    product,
 		State:      "open",
 		Confidence: confidence,
@@ -171,6 +219,7 @@ func (r RTSPDiscovery) probeRTSP(
 func (r RTSPDiscovery) findRTSPEndpoints(
 	conn net.Conn,
 	port int,
+	proto string,
 	timeout time.Duration,
 ) ([]rtspEndpoint, error) {
 	endpoints := make([]rtspEndpoint, 0)
@@ -199,6 +248,7 @@ func (r RTSPDiscovery) findRTSPEndpoints(
 
 		response, err := sendRTSPRequest(
 			conn,
+			proto,
 			"DESCRIBE",
 			uri,
 			cseq,
@@ -210,7 +260,7 @@ func (r RTSPDiscovery) findRTSPEndpoints(
 			// on this connection unreliable.
 			break
 		}
-		// fmt.Println(path, response)
+		fmt.Println(path, response)
 		switch response.StatusCode {
 		case 200, 401, 403:
 			endpoints = append(endpoints, rtspEndpoint{
@@ -229,10 +279,12 @@ func (r RTSPDiscovery) findRTSPEndpoints(
 
 func sendRTSPRequest(
 	conn net.Conn,
+	proto string,
 	method string,
 	uri string,
 	cseq int,
 ) (*rtspResponse, error) {
+
 	request := fmt.Sprintf(
 		"%s %s RTSP/1.0\r\nCSeq: %d\r\nUser-Agent: %s\r\nAccept: application/sdp\r\n\r\n",
 		method,
@@ -245,7 +297,21 @@ func sendRTSPRequest(
 		return nil, err
 	}
 
-	reader := bufio.NewReader(conn)
+	var reader *bufio.Reader
+
+	if proto == "udp" {
+		buffer := make([]byte, 65535)
+
+		n, err := conn.Read(buffer)
+		if err != nil {
+			return nil, err
+		}
+
+		reader = bufio.NewReader(bytes.NewReader(buffer[:n]))
+	} else {
+		reader = bufio.NewReader(conn)
+	}
+
 	tp := textproto.NewReader(reader)
 
 	statusLine, err := tp.ReadLine()
@@ -353,46 +419,58 @@ func detectCameraInfo(response string) CameraInfo {
 		Confidence: "low",
 	}
 
-	// 1. Vendor detection via known path/content signatures
-	for _, sig := range vendorSignatures {
-		if match := sig.pattern.FindString(response); match != "" {
+	bestWeight := -1
+	for _, sig := range signals {
+		m := sig.pattern.FindString(response)
+		if m == "" {
+			continue
+		}
+		if sig.weight > bestWeight {
+			bestWeight = sig.weight
 			info.Vendor = sig.vendor
-			info.Confidence = "medium"
-			info.MatchedOn = strings.TrimSpace(match)
-			break
+			info.Model = sig.model
+			info.MatchedOn = fmt.Sprintf("%s (%q)", sig.label, strings.TrimSpace(m))
 		}
 	}
 
-	// 2. Explicit firmware/version string detection (Server/User-Agent headers,
-	//    or literal "firmware"/"version" mentions some vendors include in SDP)
+	// Confidence banding from the winning signal's weight
+	switch {
+	case bestWeight >= 85:
+		info.Confidence = "high"
+	case bestWeight >= 50:
+		info.Confidence = "medium"
+	case bestWeight >= 0:
+		info.Confidence = "low"
+	}
+
+	// Explicit firmware/version extraction (independent of vendor match;
+	// bumps confidence to high if a vendor was already identified)
 	for _, re := range firmwarePatterns {
 		if m := re.FindStringSubmatch(response); len(m) > 1 {
 			info.Firmware = m[1]
 			if info.Vendor != "" {
 				info.Confidence = "high"
 			}
-			if info.MatchedOn == "" {
-				info.MatchedOn = strings.TrimSpace(m[0])
-			}
 			break
 		}
 	}
 
-	// 3. Fallback: use H264 profile-level-id as a weak model/firmware hint
-	//    (not unique by itself, but useful to log for manual cross-referencing
-	//    against known vendor encoder tables).
-	if info.Firmware == "" {
-		if m := profileLevelPattern.FindStringSubmatch(response); len(m) > 1 {
-			info.Model = "profile-level-id:" + m[1]
+	// Model extraction fallback if no signature already supplied one
+	if info.Model == "" {
+		for _, re := range modelPatterns {
+			if m := re.FindStringSubmatch(response); len(m) > 1 {
+				info.Model = m[1]
+				break
+			}
 		}
 	}
 
-	// 4. Grab source IP from SDP origin line, if present, just for context/logging.
-	if m := ipOriginPattern.FindStringSubmatch(response); len(m) > 1 {
-		if info.MatchedOn != "" {
-			info.MatchedOn += fmt.Sprintf(" | origin-ip:%s", m[1])
-		} else {
-			info.MatchedOn = "origin-ip:" + m[1]
+	// Last-resort weak model hint: H264 profile-level-id, only used if we
+	// still have nothing better (doesn't affect confidence — it's not
+	// vendor-specific on its own).
+	if info.Model == "" {
+		if m := profileLevelPattern.FindStringSubmatch(response); len(m) > 1 {
+			info.Model = "profile-level-id:" + m[1]
 		}
 	}
 

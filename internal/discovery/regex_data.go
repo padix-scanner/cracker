@@ -58,35 +58,81 @@ var ftpVersionPatterns = []*regexp.Regexp{
 // rtsp
 // Known URL/content signatures mapped to vendors.
 // Order matters: more specific/unique patterns should be checked first.
-var vendorSignatures = []vendorSignature{
-	{"Axis Communications", regexp.MustCompile(`(?i)axis-media|axis-cgi|Axis\s?\d{3,4}`)},
-	{"Hikvision", regexp.MustCompile(`(?i)Streaming/Channels|hikvision|H264\+?/90000\s*; smart`)},
-	{"Dahua", regexp.MustCompile(`(?i)cam/realmonitor|dahua`)},
-	{"Sony", regexp.MustCompile(`(?i)/media/video\d+|SNC-|Sony Corporation`)},
-	{"Bosch", regexp.MustCompile(`(?i)rtsp_tunnel|BOSCH|VideoJet|FLEXIDOME`)},
-	{"Vivotek", regexp.MustCompile(`(?i)live\.sdp|vivotek`)},
-	{"Panasonic", regexp.MustCompile(`(?i)MediaInput|nphMpeg4|Panasonic`)},
-	{"GeoVision", regexp.MustCompile(`(?i)GeoVision|CodStream`)},
-	{"Foscam", regexp.MustCompile(`(?i)videoMain|foscam`)},
-	{"Reolink", regexp.MustCompile(`(?i)reolink|h264Preview_`)},
-	{"Uniview", regexp.MustCompile(`(?i)unidirectional|/media/video\d\.sdp|uniview`)},
-	{"D-Link", regexp.MustCompile(`(?i)play\d\.sdp|D-Link`)},
+var signals = []rtspResponseSignal{
+	// --- Axis ---
+	{"Axis Communications", "", 95, regexp.MustCompile(`(?i)/axis-cgi/`), "Axis VAPIX CGI path"},
+	{"Axis Communications", "", 90, regexp.MustCompile(`(?i)/axis-media/media\.amp`), "Axis media.amp endpoint"},
+	{"Axis Communications", "", 40, regexp.MustCompile(`(?i)\bAXIS[\s\-]?P\d{4}\b|\bAXIS[\s\-]?M\d{4}\b|\bAXIS[\s\-]?Q\d{4}\b`), "Axis model number string"},
+
+	// --- Hikvision ---
+	{"Hikvision", "", 95, regexp.MustCompile(`(?i)/ISAPI/`), "Hikvision ISAPI path"},
+	{"Hikvision", "", 85, regexp.MustCompile(`(?i)/Streaming/Channels/\d+`), "Hikvision Streaming/Channels path"},
+	{"Hikvision", "", 30, regexp.MustCompile(`(?i)\bDS-2[A-Z0-9\-]+\b`), "Hikvision model number (DS-2xxx)"},
+
+	// --- Dahua ---
+	{"Dahua", "", 90, regexp.MustCompile(`(?i)/cam/realmonitor`), "Dahua realmonitor path"},
+	{"Dahua", "", 60, regexp.MustCompile(`(?i)\bDH-[A-Z0-9\-]+\b`), "Dahua model number (DH-xxx)"},
+	{"Dahua", "", 40, regexp.MustCompile(`(?i)subtype=\d.*unicast`), "Dahua-style query params"},
+
+	// --- Xiongmai / generic OEM (Hi3516/XM chipset family) ---
+	{"Xiongmai-based OEM (XM/Hi3516 chipset)", "", 70, regexp.MustCompile(`(?i)/MediaInput/h264`), "MediaInput/h264 path (common on Xiongmai OEM boards)"},
+	{"Xiongmai-based OEM (XM/Hi3516 chipset)", "", 35, regexp.MustCompile(`(?i)a=h264-esid:\d+`), "non-standard h264-esid SDP attribute"},
+
+	// --- Sony ---
+	{"Sony", "", 60, regexp.MustCompile(`(?i)\bSNC-[A-Z0-9]+\b`), "Sony SNC model string"},
+	{"Sony", "", 30, regexp.MustCompile(`(?i)/media/video\d+\b`), "generic /media/videoN path (weak, also used by others)"},
+
+	// --- Bosch ---
+	{"Bosch", "", 80, regexp.MustCompile(`(?i)/rtsp_tunnel`), "Bosch rtsp_tunnel path"},
+	{"Bosch", "", 50, regexp.MustCompile(`(?i)\bFLEXIDOME\b|\bVideoJet\b|\bDINION\b`), "Bosch product family name"},
+
+	// --- Vivotek ---
+	{"Vivotek", "", 70, regexp.MustCompile(`(?i)/live\.sdp\b`), "Vivotek live.sdp path"},
+	{"Vivotek", "", 40, regexp.MustCompile(`(?i)\bVIVOTEK\b`), "Vivotek string literal"},
+
+	// --- Panasonic ---
+	{"Panasonic", "", 70, regexp.MustCompile(`(?i)nphMpeg4|MediaInput/mpeg4`), "Panasonic nphMpeg4 handler"},
+	{"Panasonic", "", 40, regexp.MustCompile(`(?i)\bWV-[A-Z0-9]+\b`), "Panasonic WV- model string"},
+
+	// --- GeoVision ---
+	{"GeoVision", "", 70, regexp.MustCompile(`(?i)/CodStream|GeoVision`), "GeoVision CodStream path/string"},
+
+	// --- Foscam ---
+	{"Foscam", "", 60, regexp.MustCompile(`(?i)/videoMain\b`), "Foscam videoMain path"},
+	{"Foscam", "", 30, regexp.MustCompile(`(?i)\bFoscam\b`), "Foscam string literal"},
+
+	// --- Reolink ---
+	{"Reolink", "", 70, regexp.MustCompile(`(?i)/h264Preview_\d+`), "Reolink h264Preview_N path"},
+
+	// --- Uniview ---
+	{"Uniview", "", 60, regexp.MustCompile(`(?i)/media/video\d\.sdp|unidirectional`), "Uniview media path/attribute"},
+
+	// --- D-Link ---
+	{"D-Link", "", 60, regexp.MustCompile(`(?i)/play\d\.sdp`), "D-Link playN.sdp path"},
+
+	// --- TP-Link ---
+	{"TP-Link", "", 70, regexp.MustCompile(`(?i)/stream1\b|/stream2\b`), "TP-Link stream1/stream2 path"},
+
+	// --- Amcrest (Dahua OEM) ---
+	{"Amcrest (Dahua OEM)", "", 50, regexp.MustCompile(`(?i)\bAmcrest\b`), "Amcrest string literal"},
 }
 
 // Firmware/server header patterns — looks for explicit version strings
 var firmwarePatterns = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)Server:\s*([A-Za-z0-9_\-./]+)`),
-	regexp.MustCompile(`(?i)User-Agent:\s*([A-Za-z0-9_\-./]+)`),
+	regexp.MustCompile(`(?i)Server:\s*([A-Za-z0-9_\-./]+(?:/[0-9]+(?:\.[0-9]+)*)?)`),
+	regexp.MustCompile(`(?i)User-Agent:\s*([A-Za-z0-9_\-./]+(?:/[0-9]+(?:\.[0-9]+)*)?)`),
 	regexp.MustCompile(`(?i)firmware[:\s]+v?([\d]+\.[\d]+(\.[\d]+)?)`),
-	regexp.MustCompile(`(?i)version[:\s]+v?([\d]+\.[\d]+(\.[\d]+)?)`),
+	regexp.MustCompile(`(?i)\bversion[:\s]+v?([\d]+\.[\d]+(\.[\d]+)?)`),
 }
 
-// profileLevelPattern extracts H264 profile-level-id, sometimes useful to
-// correlate with known firmware encoder revisions for a given vendor.
-var profileLevelPattern = regexp.MustCompile(`(?i)profile-level-id=([0-9A-Fa-f]+)`)
+// modelPatterns catch generic bracket/paren-enclosed model tags some vendors
+// embed in the SDP session name ("s=") or Server header.
+var modelPatterns = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)s=([A-Za-z0-9_\-]+)\s+[Nn]etwork\s+[Cc]amera`),
+	regexp.MustCompile(`(?i)\bmodel[:\s=]+"?([A-Za-z0-9_\-]+)"?`),
+}
 
-// ipOriginPattern extracts the IP from the SDP "o=" origin line
-var ipOriginPattern = regexp.MustCompile(`(?m)^o=\S+\s+\d+\s+\d+\s+IN\s+IP4\s+(\S+)`)
+var profileLevelPattern = regexp.MustCompile(`(?i)profile-level-id=([0-9A-Fa-f]+)`)
 
 // wordpress
 var (
