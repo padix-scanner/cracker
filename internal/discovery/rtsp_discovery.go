@@ -10,24 +10,12 @@ import (
 	useragent "padix_cracker/internal/lib/user_agent"
 	C "padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
-type rtspEndpoint struct {
-	path   string
-	status int
-	server string
-}
-type rtspResponse struct {
-	StatusCode  int
-	Status      string
-	Server      string
-	Public      string
-	ContentType string
-	Body        string
-}
 type RTSPDiscovery struct{}
 
 func (RTSPDiscovery) Name() models.DiscoveryName {
@@ -36,91 +24,6 @@ func (RTSPDiscovery) Name() models.DiscoveryName {
 
 func (RTSPDiscovery) Type() models.DiscoveryType {
 	return models.DiscoveryProtocolType
-}
-
-var commonRTSPPorts = []int{
-	554,  //56.06%
-	555,  //2.52%
-	8554, //1.32%
-	556,  //1.27%
-	5445, //0.79%
-	5554, //0.73%
-}
-
-var commonRTSPPaths = []string{
-	// Generic
-	"/",
-	"/live",
-	"/stream",
-	"/stream1",
-	"/live.sdp",
-	"/live1.sdp",
-
-	// Hikvision
-	"/Streaming/Channels/101",
-	"/h264/ch1/main/av_stream",
-
-	// Dahua / Amcrest
-	"/cam/realmonitor?channel=1&subtype=0",
-
-	// Xiongmai / XMeye
-	"/user=admin&password=&channel=1&stream=0.sdp?real_stream",
-
-	// Uniview
-	"/unicast/c1/s0/live",
-	"/media/video1",
-
-	// Axis
-	"/axis-media/media.amp",
-
-	// Hanwha / Samsung
-	"/profile2/media.smp",
-
-	// Reolink
-	"/h264Preview_01_main",
-	"/h265Preview_01_main",
-	"/Preview_01_main",
-
-	// TP-Link
-	"/stream1",
-
-	// Foscam
-	"/videoMain",
-
-	// Bosch
-	"/?inst=1",
-	"/rtsp_tunnel",
-
-	// TVT
-	"/chID=1&streamType=main&linkType=tcp",
-
-	// Lorex / Swann
-	"/ch01/0",
-
-	// Avigilon
-	"/defaultPrimary?streamType=u",
-
-	// Panasonic / i-PRO
-	"/MediaInput/h264/stream_1",
-
-	// Sony
-	"/media/video1",
-
-	// Mobotix
-	"/mobotix.h264",
-	"/stream0/mobotix.mjpeg",
-
-	// Grandstream
-	"/0",
-
-	// Milesight
-	"/main",
-
-	// D-Link
-	"/live1.sdp",
-
-	// Eufy / Wyze
-	"/live0",
 }
 
 func (r RTSPDiscovery) Discover(
@@ -193,10 +96,6 @@ func (r RTSPDiscovery) probeRTSP(
 		return models.DiscoveryItem{}, false
 	}
 
-	if optionsResponse.Server != "" {
-		evidences["server"] = optionsResponse.Server
-	}
-
 	if optionsResponse.Public != "" {
 		evidences[C.RTSPSupportedMethodsEvidence] = optionsResponse.Public
 	}
@@ -212,9 +111,30 @@ func (r RTSPDiscovery) probeRTSP(
 		evidences[C.RTSPTotalEndpointsFoundEvidence] = len(rtsp_endpoints)
 		var openEndpoints []string = []string{}
 		var needAuthEndpoints []string = []string{}
+		var encodingsFounded []string = []string{}
 		for _, endpoint := range rtsp_endpoints {
 			if endpoint.server != "" {
 				product = endpoint.server
+			}
+			if endpoint.encoding != "" && !slices.Contains(encodingsFounded, endpoint.encoding) {
+				encodingsFounded = append(encodingsFounded, endpoint.encoding)
+
+			}
+
+			if endpoint.frameRate > 0 {
+				evidences[C.RTSPFrameRateEvidence] = endpoint.frameRate
+			}
+			if endpoint.camera.Confidence != "low" {
+				if endpoint.camera.Firmware != "" {
+					evidences[C.RTSPFirmwareEvidence] = endpoint.camera.Firmware
+				}
+				if endpoint.camera.Model != "" {
+					evidences[C.RTSPModelEvidence] = endpoint.camera.Model
+				}
+				if endpoint.camera.Vendor != "" {
+					evidences[C.RTSPVendorEvidence] = endpoint.camera.Vendor
+				}
+
 			}
 
 			switch endpoint.status {
@@ -224,6 +144,9 @@ func (r RTSPDiscovery) probeRTSP(
 			case 401, 403:
 				needAuthEndpoints = append(needAuthEndpoints, endpoint.path)
 			}
+		}
+		if len(encodingsFounded) > 0 {
+			evidences[C.RTSPEncodingsEvidence] = strings.Join(encodingsFounded, ",")
 		}
 		if len(openEndpoints) > 0 {
 			evidences[C.RTSPOpenEndpointsEvidence] = strings.Join(openEndpoints, ",")
@@ -287,13 +210,16 @@ func (r RTSPDiscovery) findRTSPEndpoints(
 			// on this connection unreliable.
 			break
 		}
-		// fmt.Println(response)
+		// fmt.Println(path, response)
 		switch response.StatusCode {
 		case 200, 401, 403:
 			endpoints = append(endpoints, rtspEndpoint{
-				path:   path,
-				status: response.StatusCode,
-				server: response.Server,
+				path:      path,
+				status:    response.StatusCode,
+				server:    response.Server,
+				frameRate: response.FrameRate,
+				encoding:  response.Encoding,
+				camera:    response.Camera,
 			})
 		}
 	}
@@ -360,5 +286,115 @@ func sendRTSPRequest(
 		}
 	}
 
+	if response.Body != "" &&
+		strings.Contains(response.ContentType, "application/sdp") {
+
+		response.FrameRate, response.Encoding =
+			parseRTSPMediaInfo(response.Body)
+
+		response.Camera = detectCameraInfo(response.Body)
+	}
+
 	return response, nil
+}
+func parseRTSPMediaInfo(sdp string) (float64, string) {
+	var (
+		frameRate float64
+		encoding  string
+		inVideo   bool
+	)
+
+	scanner := bufio.NewScanner(strings.NewReader(sdp))
+
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+
+		if strings.HasPrefix(line, "m=") {
+			inVideo = strings.HasPrefix(line, "m=video ")
+			continue
+		}
+
+		if !inVideo {
+			continue
+		}
+
+		if strings.HasPrefix(line, "a=framerate:") {
+			value := strings.TrimPrefix(line, "a=framerate:")
+			frameRate, _ = strconv.ParseFloat(
+				strings.TrimSpace(value), 64,
+			)
+		}
+
+		if strings.HasPrefix(line, "a=rtpmap:") {
+			parts := strings.Fields(
+				strings.TrimPrefix(line, "a=rtpmap:"),
+			)
+
+			if len(parts) >= 2 {
+				codec := strings.Split(parts[1], "/")
+				if len(codec) > 0 {
+					encoding = codec[0]
+				}
+			}
+			// fmt.Println("ssss",encoding, parts)
+		}
+	}
+
+	return frameRate, encoding
+}
+
+// DetectCameraInfo inspects a raw RTSP response (or concatenated set of
+// DESCRIBE responses) and returns best-effort vendor/firmware identification.
+func detectCameraInfo(response string) CameraInfo {
+	info := CameraInfo{
+		Vendor:     "",
+		Model:      "",
+		Firmware:   "",
+		Confidence: "low",
+	}
+
+	// 1. Vendor detection via known path/content signatures
+	for _, sig := range vendorSignatures {
+		if match := sig.pattern.FindString(response); match != "" {
+			info.Vendor = sig.vendor
+			info.Confidence = "medium"
+			info.MatchedOn = strings.TrimSpace(match)
+			break
+		}
+	}
+
+	// 2. Explicit firmware/version string detection (Server/User-Agent headers,
+	//    or literal "firmware"/"version" mentions some vendors include in SDP)
+	for _, re := range firmwarePatterns {
+		if m := re.FindStringSubmatch(response); len(m) > 1 {
+			info.Firmware = m[1]
+			if info.Vendor != "" {
+				info.Confidence = "high"
+			}
+			if info.MatchedOn == "" {
+				info.MatchedOn = strings.TrimSpace(m[0])
+			}
+			break
+		}
+	}
+
+	// 3. Fallback: use H264 profile-level-id as a weak model/firmware hint
+	//    (not unique by itself, but useful to log for manual cross-referencing
+	//    against known vendor encoder tables).
+	if info.Firmware == "" {
+		if m := profileLevelPattern.FindStringSubmatch(response); len(m) > 1 {
+			info.Model = "profile-level-id:" + m[1]
+		}
+	}
+
+	// 4. Grab source IP from SDP origin line, if present, just for context/logging.
+	if m := ipOriginPattern.FindStringSubmatch(response); len(m) > 1 {
+		if info.MatchedOn != "" {
+			info.MatchedOn += fmt.Sprintf(" | origin-ip:%s", m[1])
+		} else {
+			info.MatchedOn = "origin-ip:" + m[1]
+		}
+	}
+
+	return info
 }

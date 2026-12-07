@@ -7,7 +7,6 @@ import (
 	"net"
 	C "padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -21,16 +20,6 @@ func (FTPDiscovery) Name() models.DiscoveryName {
 
 func (FTPDiscovery) Type() models.DiscoveryType {
 	return models.DiscoveryProtocolType
-}
-
-var ftpVersionPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)vsftpd\s+([\d.]+)`),
-	regexp.MustCompile(`(?i)proftpd\s+([\d.]+)`),
-	regexp.MustCompile(`(?i)pure-ftpd(?:\s+\[?([\d.]+))?`),
-	regexp.MustCompile(`(?i)filezilla\s+server\s+([\d.]+)`),
-	regexp.MustCompile(`(?i)serv-u\s+([\d.]+)`),
-	regexp.MustCompile(`(?i)wu-ftpd\s+([\d.]+)`),
-	regexp.MustCompile(`(?i)microsoft\s+ftp\s+service(?:\s+version\s+([\d.]+))?`),
 }
 
 func (FTPDiscovery) Discover(

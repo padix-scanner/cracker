@@ -30,4 +30,9 @@ const (
 	RTSPTotalEndpointsFoundEvidence EvidenceType = "rtsp_total_endpoint_found"
 	RTSPOpenEndpointsEvidence       EvidenceType = "rtsp_open_endpoints"
 	RTSPNeedAuthEndpointsEvidence   EvidenceType = "rtsp_need_auth_endpoints"
+	RTSPEncodingsEvidence           EvidenceType = "rtsp_encodings"
+	RTSPFrameRateEvidence           EvidenceType = "rtsp_framerate"
+	RTSPFirmwareEvidence            EvidenceType = "rtsp_frameware"
+	RTSPModelEvidence               EvidenceType = "rtsp_model"
+	RTSPVendorEvidence              EvidenceType = "rtsp_vendor"
 )

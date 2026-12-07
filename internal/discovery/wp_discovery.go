@@ -10,39 +10,9 @@ import (
 	"padix_cracker/internal/lib/httpx"
 	C "padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
-	"regexp"
 	"strings"
 	"time"
 )
-
-var (
-	// The generator meta tag may list name before content or the reverse.
-	generatorRE      = regexp.MustCompile(`(?is)<meta[^>]+name=["']generator["'][^>]+content=["']([^"']+)["']`)
-	generatorRevRE   = regexp.MustCompile(`(?is)<meta[^>]+content=["']([^"']+)["'][^>]+name=["']generator["']`)
-	wpAssetVersionRE = regexp.MustCompile(
-		`(?i)(?:wp-includes|wp-content)/[^"'? ]+\.(?:css|js)[^"']*?[?&]ver=([0-9][0-9a-zA-Z._-]*)`,
-	)
-	wpLoginRE = regexp.MustCompile(
-		`(?i)id=["']loginform["']|name=["']log["']|wp-submit`,
-	)
-	wpContentRE = regexp.MustCompile(
-		`(?i)/wp-content/|/wp-includes/`,
-	)
-	wpIncludesRE        = regexp.MustCompile(`(?i)/wp-includes/`)
-	versionTokenRE      = regexp.MustCompile(`^[0-9]+\.[0-9]+(?:\.[0-9]+)*$`)
-	versionFromReadmeRE = regexp.MustCompile(`(?i)Version\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?)`)
-	versionFromCSSRE    = regexp.MustCompile(`(?i)Version:\s*([0-9]+\.[0-9]+(?:\.[0-9]+)?)`)
-	userJSONRE          = regexp.MustCompile(`"slug"\s*:\s*"([^"]+)"`)
-)
-
-type wpProbeResult struct {
-	score      int
-	version    string
-	statusCode int
-	port       string
-	scheme     string
-	evidences  map[C.EvidenceType]any
-}
 
 type WordPressDiscovery struct{}
 

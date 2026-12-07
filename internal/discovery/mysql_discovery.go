@@ -26,55 +26,7 @@ const (
 	ClientSecureConnection uint32 = 1 << 15
 )
 
-type mysqlOSInfo struct {
-	Type       string // "Linux", "Windows", "BSD", "macOS", "Unknown"
-	Name       string // "Ubuntu", "Debian", "CentOS", "Windows Server", etc.
-	Version    string // "20.04", "22.04", "8", ... (best effort)
-	Confidence string // "high", "medium", "low"
-	Raw        string // original banner that was used
-}
 
-// Common patterns ordered from most specific → least specific.
-var mysqlOSMatchers = []struct {
-	re         *regexp.Regexp
-	osType     string
-	osName     string
-	confidence string
-}{
-	// Ubuntu (very common in MySQL/MariaDB packages)
-	{regexp.MustCompile(`(?i)ubuntu(?:0?\.|[-_])?(\d+\.\d+)`), "Linux", "Ubuntu", "high"},
-	{regexp.MustCompile(`(?i)ubuntu`), "Linux", "Ubuntu", "high"},
-
-	// Debian
-	{regexp.MustCompile(`(?i)debian`), "Linux", "Debian", "high"},
-
-	// RHEL family
-	{regexp.MustCompile(`(?i)(?:centos|red\s*hat|rhel|rocky|alma)[^\d]*(\d+)`), "Linux", "RHEL", "high"},
-	{regexp.MustCompile(`(?i)centos|red\s*hat|rhel|rocky|alma`), "Linux", "RHEL", "high"},
-
-	// SUSE / openSUSE
-	{regexp.MustCompile(`(?i)sles|suse|opensuse`), "Linux", "SUSE", "high"},
-
-	// Amazon Linux
-	{regexp.MustCompile(`(?i)amzn|amazon\s*linux`), "Linux", "Amazon Linux", "high"},
-
-	// Generic Linux / Unix
-	{regexp.MustCompile(`(?i)linux|gnu`), "Linux", "Linux", "medium"},
-	{regexp.MustCompile(`(?i)unix`), "Unix", "Unix", "medium"},
-
-	// BSD family
-	{regexp.MustCompile(`(?i)freebsd`), "BSD", "FreeBSD", "high"},
-	{regexp.MustCompile(`(?i)openbsd`), "BSD", "OpenBSD", "high"},
-	{regexp.MustCompile(`(?i)netbsd`), "BSD", "NetBSD", "high"},
-	{regexp.MustCompile(`(?i)bsd`), "BSD", "BSD", "medium"},
-
-	// Windows
-	{regexp.MustCompile(`(?i)windows\s*(server)?\s*(\d{4}|\d+\.\d+)?`), "Windows", "Windows", "high"},
-	{regexp.MustCompile(`(?i)win32|win64|microsoft`), "Windows", "Windows", "medium"},
-
-	// macOS / Darwin
-	{regexp.MustCompile(`(?i)darwin|macos|os\s*x`), "macOS", "macOS", "high"},
-}
 
 type MysqlDiscovery struct{}
 
