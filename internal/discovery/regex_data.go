@@ -160,10 +160,6 @@ var (
 	wpLoginRE = regexp.MustCompile(
 		`(?i)id=["']loginform["']|name=["']log["']|wp-submit`,
 	)
-	wpContentRE = regexp.MustCompile(
-		`(?i)/wp-content/|/wp-includes/`,
-	)
-	wpIncludesRE        = regexp.MustCompile(`(?i)/wp-includes/`)
 	versionTokenRE      = regexp.MustCompile(`^[0-9]+\.[0-9]+(?:\.[0-9]+)*$`)
 	versionFromReadmeRE = regexp.MustCompile(`(?i)Version\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?)`)
 	versionFromCSSRE    = regexp.MustCompile(`(?i)Version:\s*([0-9]+\.[0-9]+(?:\.[0-9]+)?)`)

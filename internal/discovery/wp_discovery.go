@@ -33,11 +33,11 @@ func (WordPressDiscovery) Discover(
 		host,
 		timeout,
 	)
-	if err != nil || probe.score < 3 {
+	if err != nil || probe.score < 2 {
 		return result, err
 	}
 	confidence := "medium"
-	if probe.score >= 5 {
+	if probe.score >= 4 {
 		confidence = "high"
 	}
 
@@ -119,23 +119,19 @@ func probeWordPress(
 }
 
 func Detect(body string, ctx context.Context, client *http.Client, url *url.URL) (found bool, evidences map[C.EvidenceType]any) {
-	UA := C.AppUserAgent
-	lower := strings.ToLower(body)
+	UA := useragent.RandomUserAgent()
 
 	var reasons map[C.EvidenceType]any = map[C.EvidenceType]any{}
-	if wpContentRE.MatchString(lower) {
-		reasons[C.HasWpContentEvidence] = true
-	}
-	if wpIncludesRE.MatchString(lower) {
-		reasons[C.HasWpIncludesEvidence] = true
-	}
-	if httpx.ProbePath(ctx, client, url, "/wp-admin/", UA) {
-		reasons[C.HasWpAdminEvidence] = true
-	}
+
 	// =>if content has generator meta tag
 	if gen := generatorContent(body); gen != "" &&
 		strings.Contains(strings.ToLower(gen), "wordpress") {
 		reasons[C.HasGeneratorMetaTagEvidence] = gen
+	}
+	// =>check sensitive open urls
+	sensitiveUrls := checkOpenSensitiveUrls(ctx, client, url)
+	if len(sensitiveUrls) > 0 {
+		reasons[C.WpSensitiveUrlsEvidence] = strings.Join(sensitiveUrls, ",")
 	}
 	// =>check login page
 	if httpx.ProbePath(ctx, client, url, "/wp-login.php", UA) {
@@ -227,6 +223,37 @@ func enumerateUsersREST(ctx context.Context, client *http.Client, u *url.URL) []
 	return users
 }
 
+func checkOpenSensitiveUrls(ctx context.Context, client *http.Client, u *url.URL) []string {
+	orig := u.Clone()
+	var SensitiveUrls []string
+	var wpSensitivePaths []string = []string{
+		"/wp-content/plugins/trx_addons/",
+		"/wp-content/plugins/woocommerce/",
+		"/wp-content/plugins/polylang/",
+		"/wp-content/uploads/",
+		"/wp-admin/install.php",
+		"/wp-admin/setup-config.php",
+		"/wp-admin/maint/repair.php",
+		"/wp-admin/upgrade.php",
+		"/.env",
+		"/phpinfo.php",
+		"/error_log",
+		"/dump.sql",
+		"/db.sql",
+		"/backup.zip",
+
+	}
+	for _, pat := range wpSensitivePaths {
+		orig.Path = pat
+		resp, err := httpx.GetPage(ctx, client, orig, C.AppUserAgent)
+		if err == nil && resp.Status >= 200 && resp.Status < 300 && len(resp.Body) > 30 {
+			SensitiveUrls = append(SensitiveUrls, pat)
+		}
+	}
+
+	return SensitiveUrls
+}
+
 func checkExistWPConfigFile(ctx context.Context, client *http.Client, u *url.URL) []string {
 	orig := u.Clone()
 	var wpConfigUrls []string
@@ -235,6 +262,10 @@ func checkExistWPConfigFile(ctx context.Context, client *http.Client, u *url.URL
 		"/wp-config.php.old",
 		"/wp-config.php~",
 		"/.wp-config.php.swp",
+		"/wp-config.php_old",
+		"/wp-config.txt",
+		"/wp-config.php.save",
+		"/wp-config.php.zip",
 	}
 	for _, file := range wpConfigFiles {
 		if httpx.ProbePath(ctx, client, orig, file, C.AppUserAgent) {
