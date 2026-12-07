@@ -29,9 +29,13 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 	if hostCheckThreads <= 0 {
 		hostCheckThreads = DefaultHostCheckThreads
 	}
-	if serviceCheckThreads <= 0 {
+	// =>auto update threads, if not set
+	if len(targets) == 1 && serviceCheckThreads == 0 {
+		serviceCheckThreads = runtime.NumCPU()
+	} else if serviceCheckThreads <= 0 {
 		serviceCheckThreads = DefaultServiceCheckThreads
 	}
+
 	if timeout <= 0 {
 		timeout = 2 * time.Minute
 	}
@@ -80,6 +84,7 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 				timeout,
 				serviceCheckThreads,
 				onlyDiscovery,
+				ctx,
 			)
 
 			if err != nil {
@@ -131,7 +136,7 @@ func Run(targets []models.ScanTarget, hostCheckThreads, serviceCheckThreads int,
 /*************************************************/
 /*************************************************/
 /*************************************************/
-func discoverTarget(host string, timeout time.Duration, threads int, onlyDiscovery []string) (models.TargetDiscoveryResult, error) {
+func discoverTarget(host string, timeout time.Duration, threads int, onlyDiscovery []string, stopCtx context.Context) (models.TargetDiscoveryResult, error) {
 	var result models.TargetDiscoveryResult = models.TargetDiscoveryResult{
 		Result: []models.DiscoveryItem{},
 	}
@@ -145,12 +150,14 @@ func discoverTarget(host string, timeout time.Duration, threads int, onlyDiscove
 		result.IP = net.ParseIP(host)
 	} else {
 		domain, _ := httpx.ExtractDomain(host)
+		result.Host = host
 		ips, err := net.DefaultResolver.LookupIPAddr(ctx, domain)
 		if err != nil {
 			return result, fmt.Errorf("DNS resolution failed for %s: %w", domain, err)
 		}
 		result.IP = ips[0].IP
 	}
+
 	// =>iterate services
 	sem := make(chan struct{}, threads)
 	var wg sync.WaitGroup
@@ -166,7 +173,10 @@ func discoverTarget(host string, timeout time.Duration, threads int, onlyDiscove
 		go func(dcv ServiceDiscovery) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			founds, err := dcv.Discover(ctx, host, result.IP, timeout)
+			if err := stopCtx.Err(); err != nil {
+				return
+			}
+			founds, err := dcv.Discover(ctx, stopCtx, host, result.IP, timeout)
 			if err != nil {
 				terminal.ColoredError(fmt.Sprintf("error in discover target service %s:%s : %v", host, dcv.Name(), err))
 			} else {

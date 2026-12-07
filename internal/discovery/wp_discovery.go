@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"padix_cracker/internal/lib/httpx"
+	useragent "padix_cracker/internal/lib/user_agent"
 	C "padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"strings"
@@ -19,13 +20,17 @@ type WordPressDiscovery struct{}
 func (WordPressDiscovery) Name() models.DiscoveryName { return models.WordpressDiscovery }
 func (WordPressDiscovery) Type() models.DiscoveryType { return models.DiscoveryWebServiceType }
 
-func (WordPressDiscovery) Discover(ctx context.Context, host string, ip net.IP, timeout time.Duration) ([]models.DiscoveryItem, error) {
+func (WordPressDiscovery) Discover(
+	ctx context.Context,
+	stopCtx context.Context,
+	host string,
+	ip net.IP,
+	timeout time.Duration) ([]models.DiscoveryItem, error) {
 	var result []models.DiscoveryItem = []models.DiscoveryItem{}
 
 	probe, err := probeWordPress(
 		ctx,
 		host,
-		ip,
 		timeout,
 	)
 	if err != nil || probe.score < 3 {
@@ -57,7 +62,6 @@ func (WordPressDiscovery) Discover(ctx context.Context, host string, ip net.IP, 
 func probeWordPress(
 	ctx context.Context,
 	host string,
-	ip net.IP,
 	timeout time.Duration,
 ) (wpProbeResult, error) {
 	result := wpProbeResult{
@@ -65,8 +69,9 @@ func probeWordPress(
 		evidences: map[C.EvidenceType]any{},
 	}
 
-	UA := C.AppUserAgent
+	UA := useragent.RandomUserAgent()
 	base, err := url.Parse(host)
+
 	if err != nil {
 		return result, fmt.Errorf("invalid assessment URL")
 	}
@@ -74,6 +79,7 @@ func probeWordPress(
 	// Follow same-site redirects once up front and use the origin the site
 	// really serves from. An unreachable target is an error, not "no findings".
 	origin, err := httpx.ResolveOrigin(ctx, base, timeout, UA)
+
 	if err != nil {
 		return result, err
 	}
@@ -90,8 +96,11 @@ func probeWordPress(
 	if err != nil {
 		return result, fmt.Errorf("fetch home page: %w", err)
 	}
-
-	isWP, detectionEvidence := Detect(home.Body, ctx, client, origin)
+	var detectionEvidence map[C.EvidenceType]any
+	isWP := false
+	if home.Status >= 200 && home.Status < 300 {
+		isWP, detectionEvidence = Detect(home.Body, ctx, client, origin)
+	}
 
 	if !isWP {
 		return result, nil

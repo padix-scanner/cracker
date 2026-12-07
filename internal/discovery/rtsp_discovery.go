@@ -29,6 +29,7 @@ func (RTSPDiscovery) Type() models.DiscoveryType {
 
 func (r RTSPDiscovery) Discover(
 	ctx context.Context,
+	stopCtx context.Context,
 	host string,
 	ip net.IP,
 	timeout time.Duration,

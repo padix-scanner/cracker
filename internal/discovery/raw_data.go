@@ -220,6 +220,21 @@ var commonSubdomains = []string{
 
 // WAFSignatures maps WAF names to their detection signatures.
 var WAFSignatures = map[string]WAFSignature{
+	"Imunify360": {
+		Patterns: []string{
+			`imunify360`,
+			`bot-protection`,
+			`ips used for automation should be whitelisted`,
+			`access denied by imunify360`,
+		},
+		VersionPatterns: []string{},
+		BypassTechniques: []string{
+			"Check whether the source IP is blocked by Imunify360",
+			"Check for bot-protection challenges",
+			"Use an authorized whitelisted source IP",
+			"Inspect response headers for Imunify360-specific metadata",
+		},
+	},
 	"Cloudflare": {
 		Patterns: []string{
 			`cloudflare`,

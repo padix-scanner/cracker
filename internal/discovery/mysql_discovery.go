@@ -26,8 +26,6 @@ const (
 	ClientSecureConnection uint32 = 1 << 15
 )
 
-
-
 type MysqlDiscovery struct{}
 
 func (MysqlDiscovery) Name() models.DiscoveryName {
@@ -40,6 +38,7 @@ func (MysqlDiscovery) Type() models.DiscoveryType {
 
 func (M MysqlDiscovery) Discover(
 	ctx context.Context,
+	stopCtx context.Context,
 	host string,
 	ip net.IP,
 	timeout time.Duration,

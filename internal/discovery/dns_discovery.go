@@ -22,7 +22,7 @@ type DNSDiscovery struct {
 func (DNSDiscovery) Name() models.DiscoveryName { return models.DNSDiscoveryName }
 func (DNSDiscovery) Type() models.DiscoveryType { return models.DiscoveryProtocolType }
 
-func (d DNSDiscovery) Discover(ctx context.Context, host string, ip net.IP, timeout time.Duration) ([]models.DiscoveryItem, error) {
+func (d DNSDiscovery) Discover(ctx context.Context, stopCtx context.Context, host string, ip net.IP, timeout time.Duration) ([]models.DiscoveryItem, error) {
 	var result []models.DiscoveryItem = []models.DiscoveryItem{}
 	domain, err := httpx.ExtractDomain(host)
 	if err != nil {

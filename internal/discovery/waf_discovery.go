@@ -2,14 +2,15 @@ package discovery
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
-	"io"
 	"net"
-	"net/http"
+	"net/url"
+	"padix_cracker/internal/lib/httpx"
+	useragent "padix_cracker/internal/lib/user_agent"
 	C "padix_cracker/pkg/constants"
 	"padix_cracker/pkg/models"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -26,13 +27,13 @@ func (WAFDiscovery) Type() models.DiscoveryType {
 
 func (WAFDiscovery) Discover(
 	ctx context.Context,
+	stopCtx context.Context,
 	host string,
 	ip net.IP,
 	timeout time.Duration,
 ) ([]models.DiscoveryItem, error) {
 
 	result := make([]models.DiscoveryItem, 0)
-	// var evidences map[C.EvidenceType]any = map[C.EvidenceType]any{}
 
 	if timeout <= 0 {
 		timeout = 3 * time.Second
@@ -46,52 +47,20 @@ func (WAFDiscovery) Discover(
 	default:
 	}
 
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: true, //nolint:gosec
-			ServerName:         host,
-		},
-		DisableKeepAlives: true,
-	}
+	base, err := url.Parse(host)
 
-	client := &http.Client{
-		Timeout:   timeout,
-		Transport: transport,
-		CheckRedirect: func(
-			req *http.Request,
-			via []*http.Request,
-		) error {
-			return http.ErrUseLastResponse
-		},
-	}
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodGet,
-		host,
-		nil,
-	)
 	if err != nil {
-		transport.CloseIdleConnections()
-		return result, nil
+		return result, fmt.Errorf("invalid assessment URL")
 	}
-
-	req.Header.Set("User-Agent", "Mozilla/5.0")
-	req.Header.Set("Accept", "*/*")
-
-	resp, err := client.Do(req)
-	if err != nil {
-		transport.CloseIdleConnections()
-		return result, nil
-	}
-
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
-	resp.Body.Close()
-	transport.CloseIdleConnections()
+	client := httpx.NewClient(timeout, func(next *url.URL) bool {
+		// Never follow redirects to another host.
+		return httpx.SameOrigin(next, base)
+	})
+	resp, err := httpx.GetPage(ctx, client, base, useragent.RandomUserAgent())
 
 	responseData := strings.Builder{}
 
-	responseData.WriteString(resp.Status)
+	responseData.WriteString(strconv.Itoa(resp.Status))
 	responseData.WriteString("\n")
 
 	for name, values := range resp.Header {
@@ -103,7 +72,7 @@ func (WAFDiscovery) Discover(
 		}
 	}
 
-	responseData.WriteString(string(body))
+	responseData.WriteString(resp.Body)
 
 	raw := strings.ToLower(responseData.String())
 
@@ -159,7 +128,7 @@ func (WAFDiscovery) Discover(
 		evidences := map[C.EvidenceType]any{
 			C.EvidenceType("matched_signatures"): matches,
 			C.EvidenceType("response_headers"):   resp.Header,
-			C.EvidenceType("http_status"):        resp.StatusCode,
+			C.EvidenceType("http_status"):        resp.Status,
 		}
 
 		if len(signature.BypassTechniques) > 0 {
@@ -173,7 +142,7 @@ func (WAFDiscovery) Discover(
 			Product:    wafName,
 			Version:    version,
 			State:      "detected",
-			StatusCode: resp.StatusCode,
+			StatusCode: resp.Status,
 			Confidence: confidence,
 			Evidences:  evidences,
 		})

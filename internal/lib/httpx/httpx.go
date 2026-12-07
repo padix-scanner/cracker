@@ -33,6 +33,7 @@ const (
 type Response struct {
 	Status int
 	Body   string
+	Header http.Header
 	Final  string // final URL after (same-origin) redirects
 }
 
@@ -214,6 +215,7 @@ func GetPage(ctx context.Context, client *http.Client, u *url.URL, UserAgent str
 		Status: resp.StatusCode,
 		Body:   string(body),
 		Final:  resp.Request.URL.String(),
+		Header: resp.Header,
 	}, err
 }
 func ProbePath(ctx context.Context, client *http.Client, u *url.URL, path string, UserAgent string) bool {

@@ -54,8 +54,8 @@ func Start(args []string) bool {
 	} else {
 		discovery.PrintTargets(discoveryResult, config.inlineDisplay)
 	}
+	/*********************************/
 	// =>service attack if selected
-
 	if config.MitreAttackTechnique != "" {
 		terminal.ColoredFprintln(os.Stdout, terminal.Blue, "--------------------------------------------------")
 		terminal.ColoredInfo("Target Services Attack...")
@@ -211,10 +211,10 @@ func parseProgramArgs(args []string) *RunnerConfig {
 	}
 	// =>set only discovery
 	if onlyDiscovery != "*" {
+		onlyDiscovery = strings.ToLower(onlyDiscovery)
 		config.OnlyDiscovery = strings.Split(onlyDiscovery, ",")
 		for _, d := range config.OnlyDiscovery {
 			d = strings.TrimSpace(d)
-			d = strings.ToLower(d)
 		}
 	}
 

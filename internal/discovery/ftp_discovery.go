@@ -28,6 +28,7 @@ func (FTPDiscovery) Type() models.DiscoveryType {
 
 func (f FTPDiscovery) Discover(
 	ctx context.Context,
+	stopCtx context.Context,
 	host string,
 	ip net.IP,
 	timeout time.Duration,
@@ -35,9 +36,7 @@ func (f FTPDiscovery) Discover(
 
 	result := make([]models.DiscoveryItem, 0)
 
-	if timeout <= 0 {
-		timeout = 3 * time.Second
-	}
+	timeout = 5 * time.Second
 
 	var commonPorts = []ftpCommonPort{
 		{"21", false},   // standard FTP / explicit FTPS
@@ -45,8 +44,11 @@ func (f FTPDiscovery) Discover(
 		{"2121", false}, // common alternate
 		{"8021", false}, // common alternate
 	}
-
 	for _, port := range commonPorts {
+		// Stop scheduling new targets on Ctrl+C.
+		if stopCtx.Err() != nil {
+			break
+		}
 		if item, ok := f.probe(ctx, host, ip, port.port, port.implicit, timeout); ok {
 			result = append(result, item)
 			break
@@ -192,7 +194,7 @@ func (f FTPDiscovery) probe(
 	if cpe != "" {
 		evidences[C.FTPCPEEvidence] = cpe
 	}
-	
+
 	if allowedAnonymous {
 		evidences[C.FTPAnonymousEvidence] = true
 	}
