@@ -35,4 +35,8 @@ const (
 	RTSPFirmwareEvidence            EvidenceType = "rtsp_frameware"
 	RTSPModelEvidence               EvidenceType = "rtsp_model"
 	RTSPVendorEvidence              EvidenceType = "rtsp_vendor"
+	FTPFeaturesEvidence             EvidenceType = "features_banner"
+	FTPAnonymousEvidence            EvidenceType = "ftp_anonymous"
+	FTPCPEEvidence                  EvidenceType = "ftp_cpe"
+	FTPFindingsEvidence             EvidenceType = "ftp_findings"
 )

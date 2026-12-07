@@ -54,6 +54,21 @@ var ftpVersionPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)wu-ftpd\s+([\d.]+)`),
 	regexp.MustCompile(`(?i)microsoft\s+ftp\s+service(?:\s+version\s+([\d.]+))?`),
 }
+var ftpSignatures = []ftpSignature{
+	{regexp.MustCompile(`(?i)\(vsFTPd\s+([\d.]+)\)`), "vsftpd", "vsftpd_project", "vsftpd"},
+	{regexp.MustCompile(`(?i)ProFTPD\s+([\d.]+[a-z]?)`), "ProFTPD", "proftpd", "proftpd"},
+	{regexp.MustCompile(`(?i)Pure-FTPd`), "Pure-FTPd", "pureftpd", "pure-ftpd"},
+	{regexp.MustCompile(`(?i)FileZilla Server(?:\s+(?:version\s+)?v?([\d.]+))?`), "FileZilla Server", "filezilla-project", "filezilla_server"},
+	{regexp.MustCompile(`(?i)Microsoft FTP Service`), "Microsoft FTP Service", "", ""},
+	{regexp.MustCompile(`(?i)Serv-U FTP Server\s+v?([\d.]+)`), "Serv-U", "", ""},
+	{regexp.MustCompile(`(?i)bftpd\s+([\d.]+)`), "Bftpd", "", ""},
+	{regexp.MustCompile(`(?i)wu-([\d.]+)`), "wu-ftpd", "", ""},
+	{regexp.MustCompile(`(?i)MikroTik FTP server \(MikroTik ([\d.]+)\)`), "MikroTik FTP", "", ""},
+	{regexp.MustCompile(`(?i)Cerberus FTP Server`), "Cerberus FTP Server", "", ""},
+	{regexp.MustCompile(`(?i)CrushFTP`), "CrushFTP", "", ""},
+	{regexp.MustCompile(`(?i)Gene6 FTP Server`), "Gene6 FTP Server", "", ""},
+	{regexp.MustCompile(`(?i)Apache MINA`), "Apache MINA FtpServer", "", ""},
+}
 
 // rtsp
 // Known URL/content signatures mapped to vendors.

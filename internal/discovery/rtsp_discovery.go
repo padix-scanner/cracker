@@ -103,7 +103,7 @@ func (r RTSPDiscovery) Discover(
 
 	}
 	if targetPort > 0 {
-		fmt.Printf("rtsp detected on %s:%d %s protocol...\n", ip, targetPort, targetProto)
+		// fmt.Printf("rtsp detected on %s:%d %s protocol...\n", ip, targetPort, targetProto)
 		item, detected := r.probeRTSP(targetConn, targetPort, targetProto, timeout)
 		targetConn.Close()
 

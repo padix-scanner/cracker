@@ -1,8 +1,12 @@
 package discovery
 
 import (
+	"bufio"
+	"context"
+	"net"
 	C "padix_cracker/pkg/constants"
 	"regexp"
+	"time"
 )
 
 /*************RTSP Discovery*************/
@@ -80,4 +84,23 @@ type WAFSignature struct {
 	Patterns         []string
 	VersionPatterns  []string
 	BypassTechniques []string
+}
+
+/*************FTP Discovery*************/
+type ftpSession struct {
+	ctx     context.Context
+	conn    net.Conn
+	reader  *bufio.Reader
+	timeout time.Duration
+	dead    bool
+}
+type ftpSignature struct {
+	re         *regexp.Regexp
+	product    string
+	cpeVendor  string // empty => no CPE emitted
+	cpeProduct string
+}
+type ftpCommonPort struct {
+	port     string
+	implicit bool // true = TLS from the first byte (implicit FTPS)
 }
