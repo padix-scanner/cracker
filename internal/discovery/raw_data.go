@@ -1,5 +1,6 @@
 package discovery
 
+// rtsp
 var commonRTSPPorts = []rtspCommonPort{
 	{port: 554, proto: 3},  //56.06%
 	{port: 555, proto: 1},  //2.52%
@@ -110,6 +111,7 @@ var commonRTSPPaths = []string{
 	"/1/1",
 }
 
+// dns
 var commonSubdomains = []string{
 	// Core infrastructure
 	"api",
@@ -218,6 +220,7 @@ var commonSubdomains = []string{
 	"docs",
 }
 
+// waf
 // WAFSignatures maps WAF names to their detection signatures.
 var WAFSignatures = map[string]WAFSignature{
 	"Imunify360": {
@@ -2158,4 +2161,26 @@ var WAFSignatures = map[string]WAFSignature{
 			"Use different authentication methods",
 		},
 	},
+}
+
+// ftp
+var ftpCommonPorts = []ftpCommonPort{
+	{"21", false},   // standard FTP / explicit FTPS
+	{"990", true},   // implicit FTPS
+	{"2121", false}, // common alternate
+	{"8021", false}, // common alternate
+}
+
+var ftpNextStepMap = map[string]string{
+	"anonymous_login_allowed":              "Browse anonymously; look for sensitive data; test write access manually only if in scope (STOR/MKD)",
+	"anonymous_sensitive_files_visible":    "Download and review flagged files (keys, backups, configs)",
+	"anonymous_world_writable_entries":     "Verify upload; check if FTP root overlaps a web root (webshell risk)",
+	"vsftpd_2.3.4_backdoor_CVE-2011-2523":  "Verify with msf exploit/unix/ftp/vsftpd_234_backdoor (checks 6200/tcp)",
+	"proftpd_1.3.5_mod_copy_CVE-2015-3306": "Verify with msf exploit/unix/ftp/proftpd_modcopy_exec",
+	"site_cpfr_cpto_available":             "Test SITE CPFR/CPTO pre-auth on an in-scope file",
+	"no_tls_support_cleartext_credentials": "Credentials travel in cleartext: report; consider sniffing/MITM during the engagement",
+	"pasv_internal_ip_disclosure":          "Use leaked internal IP to map internal addressing / pivot targets",
+	"banner_discloses_internal_ip":         "Use leaked internal IP to map internal addressing",
+	"certificate_discloses_internal_names": "Add SAN/CN hostnames to your wordlists and scope checks",
+	"certificate_self_signed":              "Self-signed cert: clients likely click through warnings (MITM-friendly)",
 }

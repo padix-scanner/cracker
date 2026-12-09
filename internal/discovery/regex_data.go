@@ -54,21 +54,39 @@ var ftpVersionPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)wu-ftpd\s+([\d.]+)`),
 	regexp.MustCompile(`(?i)microsoft\s+ftp\s+service(?:\s+version\s+([\d.]+))?`),
 }
+
+// CPE vendor/product pairs are best-effort: validate against NVD before relying on them.
 var ftpSignatures = []ftpSignature{
-	{regexp.MustCompile(`(?i)\(vsFTPd\s+([\d.]+)\)`), "vsftpd", "vsftpd_project", "vsftpd"},
+	{regexp.MustCompile(`(?i)vsftpd\s+([\d.]+)`), "vsftpd", "vsftpd_project", "vsftpd"},
 	{regexp.MustCompile(`(?i)ProFTPD\s+([\d.]+[a-z]?)`), "ProFTPD", "proftpd", "proftpd"},
 	{regexp.MustCompile(`(?i)Pure-FTPd`), "Pure-FTPd", "pureftpd", "pure-ftpd"},
 	{regexp.MustCompile(`(?i)FileZilla Server(?:\s+(?:version\s+)?v?([\d.]+))?`), "FileZilla Server", "filezilla-project", "filezilla_server"},
 	{regexp.MustCompile(`(?i)Microsoft FTP Service`), "Microsoft FTP Service", "", ""},
-	{regexp.MustCompile(`(?i)Serv-U FTP Server\s+v?([\d.]+)`), "Serv-U", "", ""},
-	{regexp.MustCompile(`(?i)bftpd\s+([\d.]+)`), "Bftpd", "", ""},
-	{regexp.MustCompile(`(?i)wu-([\d.]+)`), "wu-ftpd", "", ""},
+	{regexp.MustCompile(`(?i)Serv-U(?: FTP Server)?\s+v?([\d.]+)`), "Serv-U", "solarwinds", "serv-u"},
+	{regexp.MustCompile(`(?i)bftpd\s+([\d.]+)`), "Bftpd", "bftpd_project", "bftpd"},
+	{regexp.MustCompile(`(?i)version\s+wu-([\d.]+)`), "wu-ftpd", "washington_university", "wu-ftpd"},
 	{regexp.MustCompile(`(?i)MikroTik FTP server \(MikroTik ([\d.]+)\)`), "MikroTik FTP", "", ""},
-	{regexp.MustCompile(`(?i)Cerberus FTP Server`), "Cerberus FTP Server", "", ""},
-	{regexp.MustCompile(`(?i)CrushFTP`), "CrushFTP", "", ""},
+	{regexp.MustCompile(`(?i)Cerberus FTP Server`), "Cerberus FTP Server", "cerberusftp", "ftp_server"},
+	{regexp.MustCompile(`(?i)CrushFTP`), "CrushFTP", "crushftp", "crushftp"},
 	{regexp.MustCompile(`(?i)Gene6 FTP Server`), "Gene6 FTP Server", "", ""},
-	{regexp.MustCompile(`(?i)Apache MINA`), "Apache MINA FtpServer", "", ""},
+	{regexp.MustCompile(`(?i)Apache MINA`), "Apache MINA FtpServer", "apache", "ftpserver"},
+	{regexp.MustCompile(`(?i)Titan FTP Server\s*v?([\d.]+)?`), "Titan FTP Server", "southrivertech", "titan_ftp_server"},
+	{regexp.MustCompile(`(?i)WS_FTP Server\s*v?([\d.]+)?`), "WS_FTP Server", "progress", "ws_ftp_server"},
+	{regexp.MustCompile(`(?i)GlobalSCAPE|EFT Server`), "GlobalSCAPE EFT", "globalscape", "eft_server"},
+	{regexp.MustCompile(`(?i)NcFTPd`), "NcFTPd", "", ""},
+	{regexp.MustCompile(`(?i)Synology FTP server`), "Synology FTP", "", ""},
+	{regexp.MustCompile(`(?i)tnftpd\s+([\d.]+)?`), "tnftpd", "", ""},
 }
+
+var (
+	ftpPasvRe      = regexp.MustCompile(`(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3})`)
+	ftpIPv4Re      = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}\b`)
+	ftpEmailRe     = regexp.MustCompile(`(?i)\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b`)
+	ftpHostRe      = regexp.MustCompile(`(?i)\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b`)
+	ftpSensitiveRe = regexp.MustCompile(`(?i)(\.ssh|id_rsa|\.htpasswd|passwd|shadow|\.env\b|\.git\b|wp-config|web\.config|\.sql|\.bak|backup|\.kdbx|\.pem|\.key\b|\.pfx|credential|secret|dump)`)
+	ftpOSRe        = regexp.MustCompile(`(?i)\b(ubuntu|debian|centos|red hat|rhel|fedora|freebsd|openbsd|netbsd|windows|synology|qnap|mikrotik|opensuse|suse|alpine)\b`)
+	ftpGenericRe   = regexp.MustCompile(`(?i)\b([a-z][a-z0-9_-]{2,})\s+(?:\(?v(?:ersion)?\s*)?(\d+\.\d+(?:\.\d+)*[a-z]?)\b`)
+)
 
 // rtsp
 // Known URL/content signatures mapped to vendors.

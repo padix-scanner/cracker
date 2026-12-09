@@ -3,6 +3,7 @@ package discovery
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"net"
 	C "padix_cracker/pkg/constants"
 	"regexp"
@@ -88,12 +89,16 @@ type WAFSignature struct {
 
 /*************FTP Discovery*************/
 type ftpSession struct {
-	ctx     context.Context
-	conn    net.Conn
-	reader  *bufio.Reader
-	timeout time.Duration
-	dead    bool
+	ctx      context.Context
+	conn     net.Conn
+	reader   *bufio.Reader
+	timeout  time.Duration
+	dead     bool
+	tlsOn    bool
+	tlsCfg   *tls.Config
+	remoteIP net.IP
 }
+
 type ftpSignature struct {
 	re         *regexp.Regexp
 	product    string
@@ -103,4 +108,13 @@ type ftpSignature struct {
 type ftpCommonPort struct {
 	port     string
 	implicit bool // true = TLS from the first byte (implicit FTPS)
+}
+type ftpFinding struct {
+	ID       string `json:"id"`
+	Severity string `json:"severity"` // info | low | medium | high | critical
+	Detail   string `json:"detail,omitempty"`
+}
+type ftpFindings struct {
+	list []ftpFinding
+	seen map[string]bool
 }

@@ -37,4 +37,8 @@ const (
 	FTPAnonymousEvidence            EvidenceType = "ftp_anonymous"
 	FTPCPEEvidence                  EvidenceType = "ftp_cpe"
 	FTPFindingsEvidence             EvidenceType = "ftp_findings"
+	FTPTLSEvidence                  EvidenceType = "ftp_tls"
+	FTPAnonymousDetailsEvidence     EvidenceType = "ftp_anonymous_details"
+	FTPFindingsDetailEvidence       EvidenceType = "ftp_findings_detail"
+	FTPNextStepsEvidence            EvidenceType = "ftp_next_steps"
 )
